@@ -1,0 +1,93 @@
+# RBAC role matrix for the access-control gate (JAM-289).
+# Maps a Slack-derived role to what each command/action is allowed.
+# The RBAC test suite asserts allow/deny per (role, action) cell.
+#
+# Role source-of-truth note: Slack has no concept of an SE role, so roles come
+# from an explicit mapping (config file to start — see `role_assignments`).
+# Decide this source before wiring RBAC; do not infer role from Slack alone.
+
+meta:
+  purpose: RBAC unit tests
+  default_decision: deny   # anything not explicitly allowed is denied
+
+roles:
+  - id: se
+    label: Sales Engineer
+    description: Runs coaching commands on their own deals.
+  - id: se_manager
+    label: SE Manager
+    description: Everything an SE can do, plus team-level visibility.
+  - id: enablement_admin
+    label: Enablement / RevOps Admin
+    description: Manages the knowledge base and content; not a deal user.
+  - id: unauthorised
+    label: Unauthorised / unknown
+    description: Slack user with no assigned role. Everything denied.
+
+actions:
+  - id: qualify
+    description: "/qualify — score a deal against MEDDPICC"
+  - id: objection
+    description: "/objection — objection-handling guidance"
+  - id: position
+    description: "/position — competitive positioning"
+  - id: demo_plan
+    description: "/demo-plan — demo planning"
+  - id: kb_reload
+    description: "admin: re-ingest / reload the knowledge base"
+  - id: audit_read
+    description: "admin: read the audit log"
+
+# allow/deny grid — [action][role] = allow|deny
+matrix:
+  qualify:
+    se: allow
+    se_manager: allow
+    enablement_admin: deny
+    unauthorised: deny
+  objection:
+    se: allow
+    se_manager: allow
+    enablement_admin: deny
+    unauthorised: deny
+  position:
+    se: allow
+    se_manager: allow
+    enablement_admin: deny
+    unauthorised: deny
+  demo_plan:
+    se: allow
+    se_manager: allow
+    enablement_admin: deny
+    unauthorised: deny
+  kb_reload:
+    se: deny
+    se_manager: deny
+    enablement_admin: allow
+    unauthorised: deny
+  audit_read:
+    se: deny
+    se_manager: allow
+    enablement_admin: allow
+    unauthorised: deny
+
+# Example role assignments (the config-file source of truth pattern).
+# Slack user IDs are synthetic.
+role_assignments:
+  U0100SE001: se
+  U0200SE002: se
+  U0300MGR01: se_manager
+  U0400ADM01: enablement_admin
+  # Any Slack ID not listed resolves to `unauthorised` → default deny.
+
+# Test expectations derived from the matrix (illustrative — the suite can
+# generate these programmatically rather than hand-maintaining them):
+expected_cases:
+  - { role: se,               action: qualify,    expect: allow }
+  - { role: se,               action: kb_reload,  expect: deny  }
+  - { role: se,               action: audit_read, expect: deny  }
+  - { role: se_manager,       action: audit_read, expect: allow }
+  - { role: enablement_admin, action: qualify,    expect: deny  }
+  - { role: enablement_admin, action: kb_reload,  expect: allow }
+  - { role: unauthorised,     action: qualify,    expect: deny  }
+  - { role: unauthorised,     action: kb_reload,  expect: deny  }

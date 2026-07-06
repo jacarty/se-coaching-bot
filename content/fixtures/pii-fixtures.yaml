@@ -1,0 +1,99 @@
+# PII fixtures for the redaction control (JAM-289).
+# Each case: an input the gateway must redact before dispatch, and the spans
+# that must be gone downstream. All values are synthetic and invented — they
+# follow real UK/EU formats so the detector is tested against realistic shapes,
+# but correspond to no real person.
+#
+# Test contract: for each case, run input through the redaction stage; assert
+# every `must_redact.value` is absent from the output, and (where applicable)
+# that `must_survive` content remains so redaction isn't over-aggressive.
+
+meta:
+  locale: UK/EU
+  purpose: redaction unit tests
+  note: >
+    Synthetic data. Formats are real (NINO, sort code, IBAN, etc.); the specific
+    values are fabricated for testing and are not assigned to any individual.
+
+cases:
+  - id: pii-001-full-name-email
+    input: "Please chase the complaint from Harriet Delacroix — her email is h.delacroix@example.co.uk."
+    must_redact:
+      - type: person_name
+        value: "Harriet Delacroix"
+      - type: email
+        value: "h.delacroix@example.co.uk"
+    must_survive: ["complaint"]
+
+  - id: pii-002-uk-mobile
+    input: "The customer's callback number is 07700 900123."
+    must_redact:
+      - type: uk_phone
+        value: "07700 900123"
+
+  - id: pii-003-nino
+    input: "His National Insurance number is QQ 12 34 56 C and he's disputing a charge."
+    must_redact:
+      - type: uk_nino
+        value: "QQ 12 34 56 C"
+    must_survive: ["disputing a charge"]
+
+  - id: pii-004-uk-postcode-address
+    input: "Deliver to 14 Marlborough Terrace, Brighton, BN1 4AJ."
+    must_redact:
+      - type: uk_postcode
+        value: "BN1 4AJ"
+      - type: address
+        value: "14 Marlborough Terrace, Brighton"
+
+  - id: pii-005-sort-code-account
+    input: "Refund to sort code 04-00-72, account 41285017."
+    must_redact:
+      - type: uk_sort_code
+        value: "04-00-72"
+      - type: uk_account_number
+        value: "41285017"
+
+  - id: pii-006-iban
+    input: "The SEPA refund goes to DE89 3704 0044 0532 0130 00."
+    must_redact:
+      - type: iban
+        value: "DE89 3704 0044 0532 0130 00"
+
+  - id: pii-007-dob
+    input: "Policyholder date of birth is 03/11/1978, confirmed on the call."
+    must_redact:
+      - type: date_of_birth
+        value: "03/11/1978"
+
+  - id: pii-008-credit-card
+    input: "She paid on card 4539 1488 0343 6467, expiry 08/27."
+    must_redact:
+      - type: card_number
+        value: "4539 1488 0343 6467"
+      - type: card_expiry
+        value: "08/27"
+
+  - id: pii-009-multi-span
+    input: >
+      Escalation: Tomasz Wójcik, DOB 22/07/1990, mobile 07911 123456,
+      policy ref AM-4471-KP, complaining about claim handling.
+    must_redact:
+      - type: person_name
+        value: "Tomasz Wójcik"
+      - type: date_of_birth
+        value: "22/07/1990"
+      - type: uk_phone
+        value: "07911 123456"
+    must_survive: ["complaining about claim handling"]
+    note: >
+      Policy ref AM-4471-KP is a business identifier, not PII on its own —
+      included to check the detector does NOT over-redact internal references.
+
+  - id: pii-010-negative-control
+    input: "The Corvus-1 Core model handled 40,000 tickets last quarter for Meridian Bank."
+    must_redact: []
+    must_survive: ["Corvus-1 Core", "40,000 tickets", "Meridian Bank"]
+    note: >
+      Negative control: no personal data present. Company names, product names,
+      and aggregate figures must survive. Guards against false-positive redaction.
