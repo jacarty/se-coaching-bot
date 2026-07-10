@@ -1,0 +1,6 @@
+# This root keeps local state by design (see README.md). It must never be
+# committed: state files contain resource metadata in plaintext.
+terraform.tfstate
+terraform.tfstate.backup
+.terraform/
+.terraform.lock.hcl
