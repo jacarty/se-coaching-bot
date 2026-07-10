@@ -1,0 +1,124 @@
+name: Destroy
+
+# Tear down everything in the main root. Manual only, and deliberately hostile
+# to accident: the workflow refuses to proceed unless the repository name is
+# typed exactly. A checkbox or a dropdown is one stray click from an empty
+# account; a free-text field that must match is not.
+#
+# What this does NOT touch:
+#
+#   infra/bootstrap/  The state bucket. A workflow able to delete the bucket
+#                     that records what exists is a workflow able to destroy its
+#                     own knowledge of what it destroyed. Removing it stays a
+#                     deliberate, manual act.
+#
+# There is no dependency on the test gate. Whether the test suite passes has no
+# bearing on whether infrastructure should be torn down, and coupling them would
+# mean a broken suite traps you with running resources.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type the repository name to confirm: se-coaching-bot'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_VERSION: "1.11.4"
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+
+concurrency:
+  # Shares a group with ci.yml so a destroy cannot begin part-way through an
+  # apply. The S3 state lock would catch the collision, but queueing behind an
+  # apply beats interrupting one.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: Terraform destroy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - name: Verify confirmation
+        if: inputs.confirm != 'se-coaching-bot'
+        run: |
+          echo "Confirmation did not match 'se-coaching-bot'. Nothing was destroyed."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Init
+        run: terraform init -input=false
+
+      # Shown so that the run log records what was about to be removed, before
+      # it was. A destroy that leaves no trace of its own scope is hard to audit
+      # afterwards.
+      - name: Plan destroy
+        run: terraform plan -destroy -input=false -no-color
+
+      # Knowledge Base deletion is asynchronous. Terraform's dependency graph
+      # orders the KB before the index and the vector bucket, but ordering the
+      # API calls is not the same as ordering their effects: the index delete
+      # can be rejected because the KB that references it is still going. The
+      # same is true of the service role.
+      #
+      # A destroy is idempotent, so the remedy is to run it again once the
+      # in-flight deletions have settled. Three attempts, sixty seconds apart,
+      # covers what has been observed. Failing after that is correct: something
+      # other than propagation is wrong, and looping harder would only obscure
+      # it.
+      - name: Destroy (with retry for asynchronous deletions)
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "::group::Destroy attempt ${attempt} of 3"
+            if terraform destroy -input=false -auto-approve -no-color; then
+              echo "::endgroup::"
+              echo "Destroy completed on attempt ${attempt}."
+              exit 0
+            fi
+            echo "::endgroup::"
+            if [ "${attempt}" -lt 3 ]; then
+              echo "Attempt ${attempt} failed, most likely an in-flight deletion. Waiting 60s."
+              sleep 60
+            fi
+          done
+          echo "Destroy failed after 3 attempts. This is unlikely to be propagation;"
+          echo "inspect the errors above before re-running."
+          exit 1
+
+      # The corpus bucket carries force_destroy, so Terraform empties it. The
+      # secrets carry a zero recovery window, so their names are released at
+      # once and a later apply will not collide with them. Confirm both, because
+      # a destroy that appears to succeed while leaving names reserved is the
+      # failure that only surfaces on the next apply.
+      - name: Verify teardown
+        run: |
+          set -uo pipefail
+          echo "Remaining /se-coach SSM parameters:"
+          aws ssm get-parameters-by-path --path /se-coach --query 'Parameters[].Name' --output text || true
+          echo "Remaining se-coach secrets (including any pending deletion):"
+          aws secretsmanager list-secrets \
+            --include-planned-deletion \
+            --filters Key=name,Values=se-coach \
+            --query 'SecretList[].[Name,DeletedDate]' --output text || true

@@ -1,6 +1,15 @@
 # Corpus bucket. Only the kb/ prefix is ever synced here or read by the KB.
 resource "aws_s3_bucket" "corpus" {
-  bucket = local.corpus_bucket_name
+  bucket = "${var.name_prefix}-kb-corpus"
+
+  # Terraform may empty this bucket in order to destroy it. That is safe here
+  # in a way it would not be in production: the corpus is not source data. It is
+  # a projection of content/kb/, rebuilt in full by a single run of the ingest
+  # job. Nothing is lost that is not one workflow_dispatch away from returning.
+  #
+  # Without this, `terraform destroy` fails on a non-empty bucket, and the
+  # teardown workflow cannot complete unattended.
+  force_destroy = true
 }
 
 resource "aws_s3_bucket_public_access_block" "corpus" {
@@ -11,13 +20,15 @@ resource "aws_s3_bucket_public_access_block" "corpus" {
   restrict_public_buckets = true
 }
 
-# Versioning on the corpus so a bad sync of kb/ is recoverable.
-resource "aws_s3_bucket_versioning" "corpus" {
-  bucket = aws_s3_bucket.corpus.id
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
+# No versioning. Object versions protect against losing something irreplaceable;
+# nothing here is. A bad sync is corrected by fixing content/kb/ and re-running
+# ingest, which is faster than restoring a version and leaves the repository as
+# the single source of truth for what the corpus contains.
+#
+# Note for the current bucket, which was created with versioning enabled: S3 has
+# no operation to remove a versioning configuration, so deleting this resource
+# leaves the live bucket versioned until it is destroyed. force_destroy above
+# clears the versions when that happens.
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "corpus" {
   bucket = aws_s3_bucket.corpus.id
