@@ -1,13 +1,45 @@
 name: CI
 
+# One workflow, because ordering is expressed with `needs:` and `needs:` cannot
+# cross a workflow boundary. Everything downstream of the gate lives here:
+#
+#   gate ─┐
+#         ├─> terraform ──> ingest
+#   scan ─┘
+#
+# Terraform is not applied from a commit whose tests fail or whose history has
+# not been cleared of secrets. Ingestion does not run until the Knowledge Base
+# it targets exists, because it discovers the KB id from parameters that the
+# apply writes.
+#
+# No path filters. A skipped job skips its dependents, so filtering `gate` would
+# silently un-gate Terraform; and planning on every pull request turns each one
+# into a drift check. A plan with no changes is cheap, an apply with no changes
+# cheaper, and an ingestion of an unchanged corpus re-embeds nothing.
+
 on:
   push:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch: # re-sync the corpus on demand
 
 permissions:
   contents: read
+  id-token: write # OIDC: mint the token used to assume the AWS role
+  pull-requests: write # post the Terraform plan as a PR comment
+
+env:
+  TF_VERSION: "1.11.4"
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+  SSM_PREFIX: /se-coach
+
+concurrency:
+  # One Terraform operation, and one ingestion, at a time. The S3 state lock
+  # would catch a collision anyway; queueing beats failing mid-apply.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   gate:
@@ -26,8 +58,25 @@ jobs:
         run: uv run ruff check .
       - name: Ruff format check
         run: uv run ruff format --check .
+      # Includes the content-invariant validator: front-matter schema, citation
+      # anchors, no real-world entities, eval/ and fixtures/ segregation. Corpus
+      # content that fails these must never be embedded; once in the vector
+      # store it is retrievable, and the failure surfaces at query time rather
+      # than at sync time.
       - name: Pytest
         run: uv run pytest
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   eval:
     name: Eval harness (non-blocking)
@@ -45,14 +94,185 @@ jobs:
       - name: Run eval harness
         run: uv run python -m evals.run
 
-  secret-scan:
-    name: Secret scan (gitleaks)
+  terraform:
+    name: Terraform plan (PR) / apply (main)
     runs-on: ubuntu-latest
+
+    # The gate, gating. `eval` is absent deliberately: it is
+    # `continue-on-error`, so it cannot fail, so it cannot gate. Listing it
+    # would look like a control and function as decoration.
+    needs: [gate, secret-scan]
+
+    defaults:
+      run:
+        working-directory: infra
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          fetch-depth: 0
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: terraform init -input=false
+
+      - name: Validate
+        run: terraform validate
+
+      # Correctness and idiom only. Security posture of the IaC and of what it
+      # deploys is assessed outside this workflow; see infra/README.md.
+      - name: tflint
+        uses: terraform-linters/setup-tflint@v4
+      - run: tflint --init && tflint --recursive
+        working-directory: infra
+
+      # Plan is written to a file so that apply consumes the plan that was
+      # reviewed, rather than re-planning against whatever the account looks
+      # like by the time it runs.
+      - name: Plan
+        run: |
+          terraform plan -input=false -no-color -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Comment plan on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let plan = fs.readFileSync('infra/plan.txt', 'utf8');
+            const LIMIT = 60000; // GitHub comment ceiling is 65536
+            if (plan.length > LIMIT) {
+              plan = plan.slice(0, LIMIT) + '\n\n... plan truncated; see the job log.';
+            }
+            const body = [
+              '#### Terraform plan',
+              '',
+              '<details><summary>Show plan</summary>',
+              '',
+              '```terraform',
+              plan,
+              '```',
+              '',
+              '</details>',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
+
+      # Merge to main is the approval. A second manual gate would be ceremony:
+      # the pull request has already been reviewed and merged.
+      - name: Apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: terraform apply -input=false -auto-approve tfplan
+
+  ingest:
+    name: Sync corpus and start ingestion
+    runs-on: ubuntu-latest
+
+    # Terraform first: the KB id, data source id, and corpus bucket are read
+    # from SSM parameters that the apply writes. On first deploy they do not
+    # exist until it has run.
+    needs: [terraform]
+
+    # Never on a pull request. A branch's corpus must not reach the live bucket
+    # before it is merged.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Discover, do not hardcode. Terraform published these in the apply that
+      # created the KB, so they cannot name a KB that no longer exists.
+      - name: Resolve KB identifiers from SSM
+        id: cfg
+        run: |
+          set -euo pipefail
+          get() { aws ssm get-parameter --name "$1" --query 'Parameter.Value' --output text; }
+          echo "bucket=$(get "${SSM_PREFIX}/corpus-bucket")" >> "$GITHUB_OUTPUT"
+          echo "kb_id=$(get "${SSM_PREFIX}/kb-id")"          >> "$GITHUB_OUTPUT"
+          echo "ds_id=$(get "${SSM_PREFIX}/data-source-id")" >> "$GITHUB_OUTPUT"
+
+      # THE INGESTION BOUNDARY, third layer. `content/eval/` holds the answer
+      # key for the eval harness and `content/fixtures/` holds prompt-injection
+      # strings. Either reaching the retrieval corpus would be self-inflicted:
+      # the evaluation would grade against material it can retrieve, and the
+      # injection fixtures would become live attacks on the engine.
+      #
+      # The enforcing control is the KB role's IAM policy in infra/iam.tf, which
+      # grants s3:GetObject on the kb/ prefix alone. This check is belt to those
+      # braces, and it fails loudly.
+      - name: Assert ingestion boundary
+        run: |
+          set -euo pipefail
+          test -d content/kb || { echo "content/kb missing"; exit 1; }
+          if find content/kb \( -path '*/eval/*' -o -path '*/fixtures/*' \) | grep -q .; then
+            echo "eval/ or fixtures/ found beneath content/kb; refusing to sync."
+            exit 1
+          fi
+
+      - name: Sync content/kb to the corpus bucket
+        run: |
+          set -euo pipefail
+          aws s3 sync content/kb/ "s3://${{ steps.cfg.outputs.bucket }}/kb/" \
+            --delete \
+            --exclude '.DS_Store' \
+            --exclude '*/.DS_Store'
+
+      - name: Start ingestion job
+        id: job
+        run: |
+          set -euo pipefail
+          JOB_ID=$(aws bedrock-agent start-ingestion-job \
+            --knowledge-base-id "${{ steps.cfg.outputs.kb_id }}" \
+            --data-source-id "${{ steps.cfg.outputs.ds_id }}" \
+            --query 'ingestionJob.ingestionJobId' --output text)
+          echo "job_id=${JOB_ID}" >> "$GITHUB_OUTPUT"
+          echo "Started ingestion job ${JOB_ID}"
+
+      - name: Wait for ingestion to complete
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            STATUS=$(aws bedrock-agent get-ingestion-job \
+              --knowledge-base-id "${{ steps.cfg.outputs.kb_id }}" \
+              --data-source-id "${{ steps.cfg.outputs.ds_id }}" \
+              --ingestion-job-id "${{ steps.job.outputs.job_id }}" \
+              --query 'ingestionJob.status' --output text)
+            echo "status: ${STATUS}"
+            case "${STATUS}" in
+              COMPLETE) exit 0 ;;
+              FAILED)
+                aws bedrock-agent get-ingestion-job \
+                  --knowledge-base-id "${{ steps.cfg.outputs.kb_id }}" \
+                  --data-source-id "${{ steps.cfg.outputs.ds_id }}" \
+                  --ingestion-job-id "${{ steps.job.outputs.job_id }}" \
+                  --query 'ingestionJob.failureReasons'
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          echo "Ingestion did not complete within 10 minutes."
+          exit 1
