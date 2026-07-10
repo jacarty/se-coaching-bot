@@ -1,0 +1,111 @@
+name: Terraform
+
+# CI owns apply. The only Terraform applied from a workstation is infra/bootstrap,
+# which creates the state bucket and cannot do otherwise.
+#
+# Merge to main is the approval. There is no separate environment gate: a PR that
+# has been reviewed and merged has been approved, and adding a second click would
+# be ceremony rather than control.
+
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/workflows/terraform.yml"]
+
+permissions:
+  contents: read
+  id-token: write # OIDC: mint the token used to assume the AWS role
+  pull-requests: write # post the plan as a PR comment
+
+env:
+  TF_VERSION: "1.11.4"
+  AWS_REGION: eu-west-1
+  TF_IN_AUTOMATION: "true"
+
+concurrency:
+  # One Terraform operation at a time against one state file. The S3 lock would
+  # catch a collision anyway, but failing fast in the queue beats failing in the
+  # middle of an apply.
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  terraform:
+    name: Plan (PR) / Apply (main)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+
+      - name: Format check
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: terraform init -input=false
+
+      - name: Validate
+        run: terraform validate
+
+      # Correctness linting only. IaC security scanning lives outside this
+      # workflow; see the "Security scanning" section of infra/README.md.
+      - name: tflint
+        uses: terraform-linters/setup-tflint@v4
+      - run: tflint --init && tflint --recursive
+        working-directory: infra
+
+      # --- Plan. Written to a file so apply consumes the reviewed plan rather
+      #     than re-planning against whatever the world looks like by then. ---
+
+      - name: Plan
+        id: plan
+        run: |
+          terraform plan -input=false -no-color -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Comment plan on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let plan = fs.readFileSync('infra/plan.txt', 'utf8');
+            const LIMIT = 60000; // GitHub comment ceiling is 65536
+            if (plan.length > LIMIT) {
+              plan = plan.slice(0, LIMIT) + '\n\n... plan truncated; see the job log.';
+            }
+            const body = [
+              '#### Terraform plan',
+              '',
+              '<details><summary>Show plan</summary>',
+              '',
+              '```terraform',
+              plan,
+              '```',
+              '',
+              '</details>',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
+
+      - name: Apply
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: terraform apply -input=false -auto-approve tfplan

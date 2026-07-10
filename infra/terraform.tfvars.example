@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and adjust if needed. The defaults suit eu-west-1 and
+# Titan v2 at 1024 dimensions, so an empty tfvars works too.
+#
+# CI does not use a tfvars file: it applies the defaults in variables.tf. If you
+# override something here locally, your plan will not match CI's.
+
+# region              = "eu-west-1"
+# name_prefix         = "se-coach"
+# ssm_prefix          = "/se-coach"
+# embedding_model_id  = "amazon.titan-embed-text-v2:0"
+# embedding_dimension = 1024
+# inference_model_id  = "global.anthropic.claude-sonnet-4-6"
