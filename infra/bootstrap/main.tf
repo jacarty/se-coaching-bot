@@ -31,18 +31,6 @@ variable "region" {
   default     = "eu-west-1"
 }
 
-# S3 bucket names are a global namespace. A random suffix avoids collision
-# without embedding the account id, which must not appear in this public repo.
-# The result is written to the `state_bucket` output; copy it into the literal
-# in ../backend.tf. It is stable for the life of this state file.
-resource "random_string" "suffix" {
-  length  = 6
-  lower   = true
-  upper   = false
-  numeric = true
-  special = false
-}
-
 resource "aws_s3_bucket" "state" {
   bucket = "se-coaching-bot-tfstate"
 
