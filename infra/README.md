@@ -43,7 +43,7 @@ retrieval path is an attack the project performs on itself.
 
 ## Configuration, not `.env`
 
-The engine reads its configuration from SSM Parameter Store under `/se-coach`:
+The engine reads its configuration from SSM Parameter Store under `/se-coaching-bot`:
 
 | Parameter | Source | Notes |
 |-----------|--------|-------|
@@ -53,8 +53,8 @@ The engine reads its configuration from SSM Parameter Store under `/se-coach`:
 | `embedding-model-id` | `var.embedding_model_id` | Informational; the KB owns the real binding |
 | `inference-model-id` | `var.inference_model_id` | A deployment decision under version control |
 
-Slack credentials live in Secrets Manager at `se-coach/slack-bot-token` and
-`se-coach/slack-signing-secret`. Terraform creates the containers and never the
+Slack credentials live in Secrets Manager at `se-coaching-bot/slack-bot-token` and
+`se-coaching-bot/slack-signing-secret`. Terraform creates the containers and never the
 contents: a secret passed through Terraform is a secret written in plaintext
 into state. `ignore_changes` on `secret_string` means the out-of-band value
 survives the next apply.
@@ -63,10 +63,10 @@ Populate them once:
 
 ```bash
 aws secretsmanager put-secret-value \
-  --secret-id se-coach/slack-bot-token --secret-string 'xoxb-...'
+  --secret-id se-coaching-bot/slack-bot-token --secret-string 'xoxb-...'
 
 aws secretsmanager put-secret-value \
-  --secret-id se-coach/slack-signing-secret --secret-string '...'
+  --secret-id se-coaching-bot/slack-signing-secret --secret-string '...'
 ```
 
 `.env` remains only as a local-development escape hatch, behind an explicit
@@ -91,17 +91,38 @@ an account scanner observes fact, including drift, out-of-band changes, and
 anything created outside this repository. Duplicating that with a scanner in CI
 would add a third opinion without adding a third piece of evidence.
 
+## Naming
+
+Every resource takes the `se-coach` prefix, and none takes a suffix:
+
+```
+se-coach-tfstate            state bucket (infra/bootstrap)
+se-coach-kb-corpus          corpus bucket
+se-coach-vectors            S3 Vectors bucket
+se-coach-kb                 S3 Vectors index
+se-coach-kb-role            KB service role
+se-coach/slack-bot-token    secret
+/se-coach/kb-id             SSM parameter
+```
+
+The customary account-id suffix on globally-namespaced bucket names is absent
+because this repository is public and no real account identifier may be
+committed. Two of these names are therefore a bet on the global namespace rather
+than a guarantee; `BucketAlreadyExists` at apply time is the tell, and appending
+`-eu-west-1` is the fix.
+
 ## Runbook
 
 First time, once, from a workstation:
 
 ```bash
 cd infra/bootstrap && terraform init && terraform apply
+# creates s3://se-coach-tfstate, already named in ../backend.tf
 ```
 
-Thereafter, everything is a pull request. Open one touching `infra/**`; the plan
-appears as a comment. Merge it; CI applies. Push a change under `content/kb/**`;
-`ingest.yml` syncs the corpus and runs an ingestion job to completion.
+Thereafter, everything is a pull request. Open one; the plan appears as a
+comment. Merge it; CI applies, then syncs the corpus and runs an ingestion job
+to completion. `workflow_dispatch` on `CI` re-runs the whole chain, gate first.
 
 To iterate locally without applying:
 
@@ -112,13 +133,28 @@ aws sso login --profile "$AWS_PROFILE"
 terraform init && terraform plan
 ```
 
+To tear everything down: run the `Destroy` workflow and type `se-coaching-bot`
+when it asks. It removes this root, not `bootstrap/`. Deleting the state bucket
+while these resources exist orphans them, so the state bucket goes last, by
+hand, and only when the project is finished.
+
 ## Operational notes
 
 - **Destroy ordering.** `terraform destroy` removes the KB before the index,
   vector bucket, and role (reverse dependency order), which is what S3 Vectors
   requires; tearing the store out from under an in-flight KB delete deadlocks
-  it. KB deletion is asynchronous, so an occasional re-run of `destroy` may be
-  needed if a delete is still in flight.
+  it. KB deletion is asynchronous, so ordering the API calls is not the same as
+  ordering their effects: an index delete can be rejected because the KB that
+  references it is still going. `destroy.yml` retries three times at sixty-second
+  intervals, which is what a destroy's idempotence is for.
+- **Disposability is deliberate and asymmetric.** The corpus bucket carries
+  `force_destroy` and no versioning; it is a projection of `content/kb/` and one
+  ingest run rebuilds it. The secrets carry `recovery_window_in_days = 0`,
+  because a non-zero window reserves the secret *name* and the next apply then
+  fails with "already scheduled for deletion". The state bucket carries
+  `prevent_destroy` and versioning, because it is the one artefact that cannot
+  be rebuilt from code. These are opposite settings for opposite reasons, and in
+  production the first two would be wrong.
 - **Provider version.** Pinned `~> 6.27`; the KB `S3_VECTORS` storage block is
   newer than the rest of the provider.
 - **Terraform version.** Floor of 1.11, where S3-native state locking

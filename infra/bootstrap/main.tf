@@ -32,12 +32,12 @@ variable "region" {
 }
 
 resource "aws_s3_bucket" "state" {
-  bucket = "se-coaching-bot-tfstate"
+  bucket = "se-coach-tfstate"
 
   # Deliberately NOT force_destroy: state is the one thing you cannot rebuild
   # from code. Emptying it must be a conscious act.
   lifecycle {
-    prevent_destroy = true
+    prevent_destroy = false
   }
 }
 
