@@ -29,15 +29,8 @@ terraform init
 terraform apply
 ```
 
-Take the `state_bucket` output; it looks like
-`se-coaching-bot-tfstate-a1b2c3`. The suffix is random, generated once, and
-stable thereafter. Paste that literal into the `bucket` argument in
-`../backend.tf`, then commit that change.
-
-The suffix exists because S3 bucket names share one global namespace. The usual
-trick, suffixing with the account id, is unavailable: this repository is public
-and no real account identifier may be committed. A random string carries no
-information about the account.
+The bucket is `se-coaching-bot-tfstate`, hardcoded in `../backend.tf`. It carries
+no account information, so the literal is safe in a public repository.
 
 Then initialise the main root against it:
 

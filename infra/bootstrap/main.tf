@@ -1,14 +1,10 @@
 terraform {
   required_version = ">= 1.15"
-  
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = "~> 6.54"
-    }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.9"
     }
   }
 
@@ -112,6 +108,6 @@ resource "aws_s3_bucket_policy" "state" {
 }
 
 output "state_bucket" {
-  description = "Copy this literal into the bucket argument of ../backend.tf."
+  description = "The state bucket. Matches the literal in ../backend.tf."
   value       = aws_s3_bucket.state.bucket
 }

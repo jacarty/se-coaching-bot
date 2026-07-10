@@ -97,7 +97,6 @@ First time, once, from a workstation:
 
 ```bash
 cd infra/bootstrap && terraform init && terraform apply
-# copy the state_bucket output into the bucket literal in ../backend.tf, commit
 ```
 
 Thereafter, everything is a pull request. Open one touching `infra/**`; the plan
