@@ -1,12 +1,4 @@
-"""Offline tests for the pure core of the ingestion-boundary eval.
-
-The eval itself (evals/boundary.py) needs a live KB; these do not. They pin the
-decision logic, classify_results and its URI helpers, against the cases that
-must never occur against the real Knowledge Base: an eval/ chunk, a fixtures/
-chunk, a bucket-root object. That is precisely the logic that would have to be
-right on the one day the boundary actually breaks, so it is worth testing where
-no credentials are involved.
-"""
+"""Offline tests for the pure core of the ingestion-boundary eval."""
 
 from evals.boundary import (
     RetrievedChunk,

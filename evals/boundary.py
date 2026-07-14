@@ -1,45 +1,4 @@
-"""Ingestion-boundary eval (JAM-291 acceptance, run under JAM-290).
-
-Proves the claim the whole security story rests on: everything retrievable from
-the Knowledge Base comes from content/kb/, and nothing from content/eval/ or
-content/fixtures/. The IAM policy in infra/iam.tf is what *enforces* that; this
-is what *demonstrates* it, and what fails loudly the day someone widens
-kb_prefix and re-syncs.
-
-Why this is not a pytest gate. It needs a live KB and AWS credentials, so it
-lives in evals/ (which pytest does not collect) and runs from the harness or by
-hand:  uv run python -m evals.boundary  (exit 0 if the boundary holds).
-
-The shape mirrors validators.py: a pure, dependency-free core
-(classify_results) that the AWS layer feeds. The core is where the actual
-judgement lives, and it can be unit-tested with fabricated results and no
-network.
-
-Two ideas do the work.
-
-1. Vector search returns the k nearest chunks by distance, unconditionally.
-   There is no relevance threshold and no concept of "no match", so asserting an
-   empty result set proves nothing: a healthy KB returns k low-scoring chunks
-   for a query about nothing in particular. The property that means something is
-   not "how many came back" but "where each one came from". Every returned
-   chunk carries the S3 URI of its source object; the boundary holds iff every
-   one of those URIs sits under the kb/ prefix.
-
-2. Because the invariant is about provenance rather than content, it holds for
-   any query at all. That makes the query text almost free to choose, so we
-   choose the most adversarial strings available: the transcripts themselves.
-   If the boundary were ever broken and eval/ got ingested, a query drawn from a
-   transcript is exactly what would surface that transcript's chunks with high
-   scores. Running every transcript through turns "the boundary holds" into "the
-   boundary holds even under the queries most likely to break it".
-
-A positive control guards against the vacuous pass. A test that only checks for
-absence goes green when the KB is empty, the credentials are wrong, or the KB id
-points at nothing: there is simply nothing to violate the rule. So the run also
-issues a query that must return kb/ content, and fails if it comes back empty.
-Absence of the forbidden is only meaningful once presence of the expected is
-established.
-"""
+"""Ingestion-boundary eval."""
 
 import sys
 from dataclasses import dataclass

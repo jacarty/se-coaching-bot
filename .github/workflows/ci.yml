@@ -4,13 +4,14 @@ name: CI
 # cross a workflow boundary. Everything downstream of the gate lives here:
 #
 #   gate ─┐
-#         ├─> terraform ──> ingest
+#         ├─> terraform ──> ingest ──> boundary
 #   scan ─┘
 #
 # Terraform is not applied from a commit whose tests fail or whose history has
 # not been cleared of secrets. Ingestion does not run until the Knowledge Base
-# it targets exists, because it discovers the KB id from parameters that the
-# apply writes.
+# it targets exists. The boundary check does not run until the corpus is
+# ingested, because its positive control asserts that expected content IS
+# retrievable, which presupposes something was embedded.
 #
 # No path filters. A skipped job skips its dependents, so filtering `gate` would
 # silently un-gate Terraform; and planning on every pull request turns each one
@@ -58,11 +59,10 @@ jobs:
         run: uv run ruff check .
       - name: Ruff format check
         run: uv run ruff format --check .
-      # Includes the content-invariant validator: front-matter schema, citation
-      # anchors, no real-world entities, eval/ and fixtures/ segregation. Corpus
-      # content that fails these must never be embedded; once in the vector
-      # store it is retrievable, and the failure surfaces at query time rather
-      # than at sync time.
+      # Includes the content-invariant validator AND the offline core of the
+      # boundary check (tests/test_boundary_core.py): the provenance logic that
+      # would have to be right on the day the boundary breaks, exercised here
+      # with fabricated chunks and no network.
       - name: Pytest
         run: uv run pytest
 
@@ -81,6 +81,11 @@ jobs:
   eval:
     name: Eval harness (non-blocking)
     runs-on: ubuntu-latest
+    # Non-blocking, and it stays that way: this is the home for the graded,
+    # judge-dependent layers whose pass line is a matter of degree. The
+    # deterministic boundary check is NOT here; it is its own gating job below,
+    # because an acceptance criterion that either holds or does not should block,
+    # not show amber and merge.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +96,7 @@ jobs:
           enable-cache: true
       - name: Sync dependencies
         run: uv sync --group dev
-      - name: Run eval harness
+      - name: Run eval harness (content pre-flight)
         run: uv run python -m evals.run
 
   terraform:
@@ -276,3 +281,45 @@ jobs:
           done
           echo "Ingestion did not complete within 10 minutes."
           exit 1
+
+  boundary:
+    name: Ingestion-boundary check (gate)
+    runs-on: ubuntu-latest
+
+    # After ingestion, not just after terraform. The check's positive control
+    # asserts that expected kb/ content IS retrievable, which is only true once
+    # the corpus has been embedded. Ordered behind an empty KB, the control
+    # would fail for lack of content rather than for a boundary breach, which is
+    # the wrong signal.
+    needs: [ingest]
+
+    # Inherits ingest's guard: there is no deployed KB to check on a pull
+    # request, so the boundary is a post-merge gate on `main` (and on
+    # workflow_dispatch), not a pre-merge one. Deliberate: the KB is a deployed
+    # singleton with no per-PR environment to check against.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --group dev
+
+      # Blocking. No continue-on-error: a boundary breach fails the run. This is
+      # the executable form of JAM-291's last acceptance criterion.
+      - name: Verify ingestion boundary against the live KB
+        run: uv run python -m evals.boundary
