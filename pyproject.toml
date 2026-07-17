@@ -9,6 +9,7 @@ dependencies = [
     "python-dotenv",
     "boto3",
     "pyyaml",
+    "pydantic>=2",
 ]
 
 [dependency-groups]
