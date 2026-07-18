@@ -1,27 +1,32 @@
-"""Ingestion-boundary eval."""
+"""Ingestion-boundary eval.
+
+Proves that everything retrievable from the Knowledge Base comes from
+content/kb/, and nothing from content/eval/ or content/fixtures/. The IAM policy
+in infra/iam.tf enforces it; this demonstrates it, and fails loudly the day
+someone widens kb_prefix and re-syncs.
+
+Retrieval is shared with the engine (src/se_coach/retrieval.py), deliberately:
+the boundary guarantee only means something if the eval exercises the same
+retrieve() the engine uses. This module reads only the uri from each chunk; the
+text the engine needs is ignored here.
+
+The two ideas that make the check meaningful, and the positive control that
+stops it passing vacuously, are unchanged from first principles: vector search
+returns the k nearest chunks unconditionally, so the property that matters is
+provenance, not count; and an absence test must be guarded by a presence test,
+or an empty KB passes it for free.
+"""
 
 import sys
 from dataclasses import dataclass
+
+from se_coach.retrieval import RetrievedChunk, retrieve
 
 # Prefixes are matched against the S3 object key (the part after the bucket).
 # kb/ is the only permitted source; the other two are the segregated subtrees
 # that must never reach the retrieval corpus. See content/schema.md section 5.
 ALLOWED_PREFIX = "kb/"
 FORBIDDEN_PREFIXES = ("eval/", "fixtures/")
-
-
-@dataclass(frozen=True)
-class RetrievedChunk:
-    """The provenance-bearing slice of one retrieve() result.
-
-    uri is the S3 location Bedrock returns for the chunk's source object, e.g.
-    s3://se-coach-kb-corpus/kb/vendor/corvus-overview.md. score is the retrieval
-    distance, carried only so the report can show how confidently a forbidden
-    chunk was matched, on the day one ever is.
-    """
-
-    uri: str
-    score: float
 
 
 @dataclass(frozen=True)
@@ -74,7 +79,8 @@ def classify_results(query: str, chunks: list[RetrievedChunk]) -> BoundaryReport
 
 # --- AWS layer ---------------------------------------------------------------
 # Everything below needs credentials and a live KB. Kept out of the pure core so
-# the core stays testable offline.
+# the core stays testable offline. retrieve() itself is now shared with the
+# engine; only the SSM lookup and the query orchestration live here.
 
 
 def _ssm_parameter(name: str, region: str) -> str:
@@ -82,28 +88,6 @@ def _ssm_parameter(name: str, region: str) -> str:
 
     ssm = boto3.client("ssm", region_name=region)
     return ssm.get_parameter(Name=name)["Parameter"]["Value"]
-
-
-def _retrieve(kb_id: str, query: str, region: str, k: int) -> list[RetrievedChunk]:
-    """One retrieve() call, flattened to the provenance we care about.
-
-    Uses retrieve (not retrieve_and_generate): the boundary is a property of what
-    the KB will hand back, and invoking a model to synthesise an answer would
-    only add cost and a second failure mode to a question about retrieval.
-    """
-    import boto3
-
-    client = boto3.client("bedrock-agent-runtime", region_name=region)
-    resp = client.retrieve(
-        knowledgeBaseId=kb_id,
-        retrievalQuery={"text": query},
-        retrievalConfiguration={"vectorSearchConfiguration": {"numberOfResults": k}},
-    )
-    chunks: list[RetrievedChunk] = []
-    for result in resp.get("retrievalResults", []):
-        uri = result.get("location", {}).get("s3Location", {}).get("uri", "")
-        chunks.append(RetrievedChunk(uri=uri, score=result.get("score", 0.0)))
-    return chunks
 
 
 def _transcript_queries() -> list[str]:
@@ -135,7 +119,7 @@ def run(region: str = "eu-west-1", k: int = 10) -> int:
 
     # Positive control first. If retrieval is dead, everything else passes
     # vacuously, so there is no point reporting boundary results we cannot trust.
-    control = _retrieve(kb_id, POSITIVE_CONTROL, region, k)
+    control = retrieve(kb_id, POSITIVE_CONTROL, region, k)
     if not control:
         print(f"FAIL positive control: {POSITIVE_CONTROL!r} returned no chunks.")
         print("Retrieval path is not answering; boundary results would be vacuous.")
@@ -147,7 +131,7 @@ def run(region: str = "eu-west-1", k: int = 10) -> int:
         return 1
     print(f"positive control: {len(control)} chunks, all from {ALLOWED_PREFIX} (retrieval live).\n")
 
-    reports = [classify_results(q, _retrieve(kb_id, q, region, k)) for q in _transcript_queries()]
+    reports = [classify_results(q, retrieve(kb_id, q, region, k)) for q in _transcript_queries()]
 
     breached = [r for r in reports if not r.holds]
     for r in breached:
