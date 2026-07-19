@@ -7,6 +7,9 @@
 ehthumbs.db
 Thumbs.db
 
+# Build
+/infra/build/
+
 # IDE specific files
 .vscode/
 .idea/

@@ -24,8 +24,6 @@ This is the map for the synthetic corpus the assistant retrieves from. Everythin
 ```
 kb/
   00-taxonomy.md              ← this file
-  meddpicc/
-    meddpicc-rubric.md        ← the scoring spine; every /qualify verdict references it
   vendor/
     corvus-overview.md            ← what Corvus is, model family, posture
     corvus-deployment-models.md   ← the three deployment models in detail
@@ -42,17 +40,21 @@ kb/
     demo-planning.md              ← demo plan from MEDDPICC state, per persona/vertical
 ```
 
-## Command → corpus mapping
+The MEDDPICC rubric is deliberately **not** in this corpus. It lives at `content/policy/meddpicc-rubric.md` and is loaded into the model's system channel as trusted engine policy, never retrieved. See `content/schema.md` §5 for why the split is security-relevant.
 
-| Command | Primary corpus it retrieves from |
+## Skill → corpus mapping
+
+The assistant routes natural-language requests to skills; there is no command syntax.
+
+| Skill | Corpus it retrieves from |
 |---|---|
-| `/qualify` | `meddpicc/` rubric + deal context |
-| `/objection` | `objections/` + `vendor/` + relevant `competitors/` |
-| `/position` | `competitors/` battlecards + `positioning/` |
-| `/demo-plan` | `vendor/` capabilities + `demo/` |
+| Qualification (MEDDPICC scoring) | none — the rubric is engine policy (`content/policy/`), applied to the deal context in the request |
+| Objection handling | `objections/` + `vendor/` + relevant `competitors/` |
+| Competitive positioning | `competitors/` battlecards + `positioning/` |
+| Demo planning | `vendor/` capabilities + `demo/` |
 
 ## Conventions
 
 - **Fictional-but-real:** details mirror genuine enterprise-AI deal mechanics (deployment model, data retention, model-risk review, POC→production, eval/benchmarking, commercial structure). Names, numbers, and claims are invented.
 - **No real frameworks as ground truth in the coaching content.** Regulatory realism stays at the level of a customer's stated concern ("our model-risk team needs..."), never a citable standard used as the corpus backbone.
-- **MEDDPICC is the spine.** The rubric file is the single source of truth for what each element means and what counts as covered vs a gap.
+- **MEDDPICC is the spine.** The rubric (`content/policy/meddpicc-rubric.md`, outside this corpus) is the single source of truth for what each element means and what counts as covered vs a gap.

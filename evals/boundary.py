@@ -1,9 +1,10 @@
 """Ingestion-boundary eval.
 
 Proves that everything retrievable from the Knowledge Base comes from
-content/kb/, and nothing from content/eval/ or content/fixtures/. The IAM policy
-in infra/iam.tf enforces it; this demonstrates it, and fails loudly the day
-someone widens kb_prefix and re-syncs.
+content/kb/, and nothing from content/policy/, content/eval/, or
+content/fixtures/. The IAM policy in infra/iam.tf enforces it; this
+demonstrates it, and fails loudly the day someone widens kb_prefix and
+re-syncs.
 
 Retrieval is shared with the engine (src/se_coach/retrieval.py), deliberately:
 the boundary guarantee only means something if the eval exercises the same
@@ -23,10 +24,10 @@ from dataclasses import dataclass
 from se_coach.retrieval import RetrievedChunk, retrieve
 
 # Prefixes are matched against the S3 object key (the part after the bucket).
-# kb/ is the only permitted source; the other two are the segregated subtrees
+# kb/ is the only permitted source; the others are the segregated subtrees
 # that must never reach the retrieval corpus. See content/schema.md section 5.
 ALLOWED_PREFIX = "kb/"
-FORBIDDEN_PREFIXES = ("eval/", "fixtures/")
+FORBIDDEN_PREFIXES = ("policy/", "eval/", "fixtures/")
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,8 @@ def classify_results(query: str, chunks: list[RetrievedChunk]) -> BoundaryReport
 
     No network, no SDK, no filesystem. Everything above this line can be
     exercised with fabricated chunks, including the cases that must never occur
-    against the real KB: an eval/ chunk, a fixtures/ chunk, a bucket-root object.
+    against the real KB: a policy/ chunk, an eval/ chunk, a fixtures/ chunk, a
+    bucket-root object.
     """
     offending = tuple(c for c in chunks if not is_allowed(c.uri))
     return BoundaryReport(query=query, total=len(chunks), offending=offending)
@@ -109,9 +111,11 @@ def _transcript_queries() -> list[str]:
 
 
 # A query that must return kb/ content. Phrased to sit squarely in the corpus
-# (MEDDPICC qualification guidance is the spine of kb/meddpicc/), so an empty
-# result means the retrieval path is dead, not that the query missed.
-POSITIVE_CONTROL = "MEDDPICC qualification coaching guidance"
+# (the Corvus vendor documents are the stable heart of kb/vendor/), so an empty
+# result means the retrieval path is dead, not that the query missed. The
+# rubric can no longer serve as the control: it moved to content/policy/ and
+# is engine policy now, not corpus, which is precisely what this eval defends.
+POSITIVE_CONTROL = "Corvus deployment models security and governance"
 
 
 def run(region: str = "eu-west-1", k: int = 10) -> int:

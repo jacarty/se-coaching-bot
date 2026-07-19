@@ -9,6 +9,8 @@ The contract for the SE-coaching content pack. Two audiences read this: the **ev
 ```
 content/
   kb/          → INGESTED into Bedrock KB (retrieval content). Markdown.
+  policy/      → NEVER ingested. Trusted engine policy (the MEDDPICC rubric),
+                 loaded into the model's system channel by the prompt builder.
   eval/        → NEVER ingested. Test inputs for the eval harness.
   fixtures/    → NEVER ingested. Test inputs for the security suite.
   schema.md    → this file.
@@ -41,7 +43,7 @@ gaps:                        # required (may be empty list). one entry per eleme
   - element: enum            #   one of the eight ground_truth keys
     severity: enum           #   high | medium | low
     note: string             #   why it's a gap; what evidence is missing
-expected_next_step: string   # required. the single highest-value action a good /qualify should recommend
+expected_next_step: string   # required. the single highest-value action a good qualification should recommend
 notes: string                # required. one-line human summary of the deal's shape
 ---
 ```
@@ -54,7 +56,7 @@ notes: string                # required. one-line human summary of the deal's sh
 | `partial` | touched on but weak, unconfirmed, or single-sourced |
 | `gap` | absent, or assumed without evidence |
 
-The authoritative definition of what each score *means per element* lives in `kb/meddpicc/meddpicc-rubric.md`. This file defines the **shape**; the rubric defines the **judgement**. They must stay in lockstep.
+The authoritative definition of what each score *means per element* lives in `policy/meddpicc-rubric.md`. This file defines the **shape**; the rubric defines the **judgement**. They must stay in lockstep.
 
 ---
 
@@ -87,12 +89,13 @@ The fixture files are self-describing via their own `meta` blocks; they are cons
 
 ## 5. Ingestion boundary rule (security-critical)
 
-**Only `content/kb/` is synced to S3 and ingested into Bedrock KB. `eval/` and `fixtures/` are never ingested.** This must be enforced at the data-source / IAM level in JAM-287 — the KB data source points at the `kb/` prefix, and the ingestion role has no read path to `eval/` or `fixtures/`.
+**Only `content/kb/` is synced to S3 and ingested into Bedrock KB. `policy/`, `eval/`, and `fixtures/` are never ingested.** This must be enforced at the data-source / IAM level in JAM-287 — the KB data source points at the `kb/` prefix, and the ingestion role has no read path to the other subtrees.
 
 Why this is a boundary and not a preference:
 
 - **Answer-key leak.** The transcripts carry the ground-truth verdicts. Ingesting them lets the assistant *retrieve* the answers it is supposed to produce independently — the eval becomes meaningless and retrieval is polluted.
 - **Self-inflicted indirect injection.** The injection fixtures contain live prompt-injection payloads, and the PII fixtures contain (synthetic) personal data. Making either retrievable by the assistant hands the attacker the exact indirect-injection channel JAM-289 exists to defend against, and turns a test artefact into a live exposure.
+- **Channel-split integrity.** The rubric in `policy/` is trusted engine policy, loaded into the model's **system** channel by the prompt builder. Making the same text retrievable would place it on both sides of the system/user split: policy would arrive via the retrieval path that injection screening treats as untrusted, blurring exactly the boundary the gateway defends. Policy is configuration, not corpus.
 
 Treat the prefix scope as part of the threat model (JAM-278), not just a config detail.
 
