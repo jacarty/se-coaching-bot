@@ -36,7 +36,7 @@ def test_happy_path_closes_the_loop():
     # Fake stands in for the model; the parse turns its text into a validated
     # qualification. This is the whole seam-plus-schema loop, no network.
     client = FakeModelClient(_valid_json(), model_id="claude-sonnet-4-6")
-    result = parse_qualification(client.model_id, client.generate("prompt"))
+    result = parse_qualification(client.model_id, client.generate("rubric", "transcript"))
 
     assert result.ok is True
     assert result.error is None
@@ -47,7 +47,7 @@ def test_result_stamps_the_model_id():
     # A model comparison is meaningless without knowing which model produced the
     # result. The id rides on the result, taken from the client's identity.
     client = FakeModelClient(_valid_json(), model_id="titan-text-premier")
-    result = parse_qualification(client.model_id, client.generate("prompt"))
+    result = parse_qualification(client.model_id, client.generate("rubric", "transcript"))
     assert result.model_id == "titan-text-premier"
 
 
@@ -56,7 +56,7 @@ def test_prose_wrapped_json_is_an_observable_failure():
     # failure is captured, not raised: the worker reads it as an apology, the
     # eval as a tally against this model.
     client = FakeModelClient("Here is the qualification:\n```json\n{}\n```")
-    result = parse_qualification(client.model_id, client.generate("p"))
+    result = parse_qualification(client.model_id, client.generate("s", "u"))
 
     assert result.ok is False
     assert result.error is not None
@@ -70,7 +70,7 @@ def test_schema_violation_is_an_observable_failure():
     # captured failure, labelled as a schema error so the tally can distinguish
     # it from "not JSON at all".
     client = FakeModelClient(_valid_json(score="missing"))
-    result = parse_qualification(client.model_id, client.generate("p"))
+    result = parse_qualification(client.model_id, client.generate("s", "u"))
 
     assert result.ok is False
     assert result.error.startswith("schema:")

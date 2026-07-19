@@ -4,9 +4,17 @@ The single point where the engine calls a language model. Design B: the seam is
 a uniform text pipe. Every model, whatever its family, is invoked the same way
 and returns raw text.
 
-  generate(prompt: str) -> str
+  generate(system: str, user: str) -> str
 
-Parsing that text into a MeddpiccQualification happens one layer up, in the
+The two-channel signature is the security posture expressed as a type. Trusted
+policy (a skill rubric, the classifier instruction) travels in the system
+channel; only screened user input travels in the user channel. A single-string
+seam would force callers to concatenate the two, and the injection screen would
+have no clean surface: the whole point of screening user text is that it never
+gets to masquerade as instruction. The seam makes the right thing the only
+expressible thing.
+
+Parsing returned text into a MeddpiccQualification happens one layer up, in the
 engine, by a single path that judges every model identically. That uniformity is
 the point. This project sets out to eval different models against the same task,
 and a seam that guaranteed structure by grammar-level constraint for Claude but
@@ -20,9 +28,7 @@ Claude on Bedrock does support grammar-level structured output
 discarded here; it is demoted to an optional enhancement behind enforce_schema,
 defaulting OFF. Production may switch it on for reliability; the model eval
 leaves it off so that every model's raw ability to hit the contract is what gets
-measured. Building the base text path first and this flag second keeps the seam
-honest: the loop closes without the enhancement, and the enhancement never
-becomes load-bearing.
+measured.
 
 Model selection is not made here. The inference model id comes from SSM
 (/se-coach/inference-model-id, written by Terraform) and is injected by the
@@ -35,7 +41,7 @@ from typing import Protocol, runtime_checkable
 
 @runtime_checkable
 class ModelClient(Protocol):
-    """What the engine needs from a model: text in, text out, plus its identity.
+    """What the engine needs from a model: two channels in, text out, identity.
 
     A Protocol, so the fake and the Bedrock implementation relate by shape alone;
     a test never imports boto3. model_id is on the interface because the model
@@ -46,15 +52,16 @@ class ModelClient(Protocol):
     @property
     def model_id(self) -> str: ...
 
-    def generate(self, prompt: str) -> str: ...
+    def generate(self, system: str, user: str) -> str: ...
 
 
 class BedrockModelClient:
     """The real seam: one Converse call, its text flattened out.
 
-    Converse (not invoke_model) because it is uniform across model families, so
-    swapping the injected model_id for an eval does not change this code. That
-    uniformity is precisely what Design B needs from the transport.
+    Converse (not invoke_model) because it is uniform across model families and
+    carries the system channel natively (the top-level system field), so the
+    channel split costs nothing to honour and swapping the injected model_id for
+    an eval does not change this code.
     """
 
     def __init__(
@@ -89,10 +96,11 @@ class BedrockModelClient:
             self._client = boto3.client("bedrock-runtime", region_name=self._region)
         return self._client
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, system: str, user: str) -> str:
         kwargs = {
             "modelId": self._model_id,
-            "messages": [{"role": "user", "content": [{"text": prompt}]}],
+            "system": [{"text": system}],
+            "messages": [{"role": "user", "content": [{"text": user}]}],
         }
 
         # The optional enhancement. Only Claude honours textFormat; enabling it
