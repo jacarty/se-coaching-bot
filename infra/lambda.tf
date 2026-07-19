@@ -8,11 +8,12 @@
 # described in JAM-62; a leaked receiver credential cannot touch the model,
 # the KB, or the corpus.
 #
-# Packaging: archive_file zips whatever is on disk at plan time. The handler
-# sources under src/receiver/ and src/worker/ must exist before the first
-# apply. Worker deps beyond the runtime (Step 2: the se_coach package and its
-# libraries) arrive as a Lambda layer; the empty layers slot is deliberate.
-# Add infra/build/ to .gitignore.
+# Packaging: archive_file zips whatever is on disk at plan time, so
+# scripts/build_lambda.sh MUST run before terraform plan/apply, locally and in
+# CI. It stages the worker package (handler + se_coach + bundled policy
+# rubric) into build/worker_src/ and the pydantic layer into build/layer/.
+# The receiver zips straight from src/receiver/: stdlib only, no staging.
+# infra/build/ is gitignored.
 
 locals {
   receiver_name = "${var.name_prefix}-receiver"
@@ -29,8 +30,24 @@ data "archive_file" "receiver" {
 
 data "archive_file" "worker" {
   type        = "zip"
-  source_dir  = "${path.module}/../src/worker"
+  source_dir  = "${path.module}/build/worker_src"
   output_path = "${path.module}/build/worker.zip"
+}
+
+# The deps layer (pydantic), staged by the same script. Zip root must contain
+# python/; the script guarantees it.
+data "archive_file" "layer" {
+  type        = "zip"
+  source_dir  = "${path.module}/build/layer"
+  output_path = "${path.module}/build/layer.zip"
+}
+
+resource "aws_lambda_layer_version" "deps" {
+  layer_name          = "${var.name_prefix}-deps"
+  filename            = data.archive_file.layer.output_path
+  source_code_hash    = data.archive_file.layer.output_base64sha256
+  compatible_runtimes = ["python3.13"]
+  description         = "Worker dependencies (pydantic); built by scripts/build_lambda.sh"
 }
 
 # --- Log groups: declared, not implied, so retention is set and destroy is
@@ -208,9 +225,9 @@ resource "aws_lambda_function" "worker" {
   timeout     = 300
   memory_size = 512
 
-  # Step 2 fills this with the deps layer (pydantic; later Presidio). Zip plus
-  # layer keeps one deploy path; no container images.
-  layers = []
+  # The pydantic layer from scripts/build_lambda.sh. Zip plus layer keeps one
+  # deploy path; no container images.
+  layers = [aws_lambda_layer_version.deps.arn]
 
   environment {
     variables = {

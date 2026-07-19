@@ -1,45 +1,89 @@
-"""Worker Lambda: the engine's home from Step 2. This file is a skeleton.
+"""Worker Lambda: the engine behind the gateway (JAM-62 Phase 1a + JAM-289).
 
-Its only job today is to prove the full async path end to end: receiver
-verifies and reacts, worker receives the payload, swaps the eyes for a
-terminal reaction, and replies in the thread. Once a mention or DM
-round-trips through this, the manual Slack registration is verified and
-Step 2 replaces the stub with the real engine, packaged as the se_coach
-package plus a deps layer.
+The receiver verified and acknowledged; from here the request walks the
+gateway (redact -> screen -> classify -> RBAC) and, only if cleared, the
+engine executes the classified skill. Every outcome — cleared, rejected,
+crashed — resolves the eyes reaction to a terminal state with a reply in the
+thread. The reaction tells the story at a glance: white_check_mark for a
+result, no_entry for a security rejection, grey_question for unclear intent,
+construction for a Phase 2 skill, x for a failure.
 
-There is deliberately no command parsing here. The bot has skills (qualify,
-objection handling, positioning, demo planning) and works out which one the
-user wants from natural language. That routing is a classify-then-execute
-step inside the engine: the gateway screens the text, a structured model
-call classifies intent, and the chosen skill's pipeline runs. All of it is
-Step 2; a keyword grammar in this skeleton would be a contract we would
-immediately break.
+Failure contract, unchanged from the skeleton but now real:
+  Case 1 (this code throws): the try/finally guarantees the eyes resolve.
+  Case 2 (the reply post fails): bounded retry with backoff, then a
+    structured log and give up — largely unfixable from in here.
+  Case 3 (this Lambda never starts): JAM-293, descoped; a documented gap.
 
-The try/finally is not ceremony; it is the Case 1 shape from JAM-62, kept
-from day one so the guarantee (the eyes always resolve) never has to be
-retrofitted. Stdlib plus runtime boto3 only, until the layer lands.
+Configuration arrives the project's standard way: model id and RBAC
+assignments from SSM under /se-coach (written by Terraform), the bot token
+from Secrets Manager, the rubric from the file bundled into this package by
+scripts/build_lambda.sh. Everything is cached for the lifetime of the
+execution environment; a cold start pays for it once.
 """
 
 import json
 import logging
 import os
+import re
+import time
 import urllib.request
 
 import boto3
+
+from se_coach.engine import load_rubric, respond
+from se_coach.gateway import Command, Gateway, Rejected
+from se_coach.model import BedrockModelClient
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 BOT_TOKEN_ARN = os.environ["SLACK_BOT_TOKEN_ARN"]
+SSM_PREFIX = os.environ.get("SSM_PREFIX", "/se-coach")
+REGION = os.environ.get("AWS_REGION", "eu-west-1")
 
-_secrets = boto3.client("secretsmanager")
+_MENTION = re.compile(r"<@[A-Z0-9]+>")
+
+# Rejection stage -> terminal reaction. Distinct on purpose: a user whose
+# request was blocked sees a different signal from one who was unclear, and
+# an operator scanning a channel can read outcomes without opening threads.
+_REJECTION_REACTIONS = {
+    "injection_screen": "no_entry",
+    "rbac": "no_entry",
+    "classify": "grey_question",
+}
+
+# Lazy clients, same discipline as the model and retrieval seams: importing
+# this module needs no credentials, no region, no network.
+_clients: dict = {}
 _secret_cache: dict[str, str] = {}
+_state: dict = {}
+
+
+def _client(service: str):
+    if service not in _clients:
+        _clients[service] = boto3.client(service, region_name=REGION)
+    return _clients[service]
 
 
 def _get_secret(arn: str) -> str:
     if arn not in _secret_cache:
-        _secret_cache[arn] = _secrets.get_secret_value(SecretId=arn)["SecretString"]
+        _secret_cache[arn] = _client("secretsmanager").get_secret_value(SecretId=arn)[
+            "SecretString"
+        ]
     return _secret_cache[arn]
+
+
+def _parameter(name: str) -> str:
+    return _client("ssm").get_parameter(Name=f"{SSM_PREFIX}/{name}")["Parameter"]["Value"]
+
+
+def _config() -> dict:
+    """Model id, RBAC assignments, rubric: fetched once per environment."""
+    if not _state:
+        _state["model_id"] = _parameter("inference-model-id")
+        _state["assignments"] = json.loads(_parameter("rbac-assignments"))
+        _state["rubric"] = load_rubric()
+    return _state
 
 
 def _slack_api(method: str, payload: dict) -> dict:
@@ -55,26 +99,49 @@ def _slack_api(method: str, payload: dict) -> dict:
         return json.loads(response.read())
 
 
-def _resolve(channel: str, ts: str, thread_ts: str, reaction: str, reply: str) -> None:
-    """Swap the eyes for a terminal reaction and reply in the thread.
+def _post_with_retry(payload: dict, attempts: int = 3) -> bool:
+    """Case 2: the reply post gets a bounded retry with backoff, then honesty.
 
-    Each step is independently non-fatal: a reaction failure must not
-    swallow the reply, and vice versa. The user always gets a terminal
-    signal from at least one of them.
+    Three attempts, 0.5s/1s/2s. Beyond that the failure is Slack-side or
+    network-side and unfixable from in here; a structured log is the honest
+    terminal state, and the reaction swap (attempted separately) may still
+    have signalled the outcome.
     """
-    for method, payload in (
-        ("reactions.remove", {"channel": channel, "timestamp": ts, "name": "eyes"}),
-        ("reactions.add", {"channel": channel, "timestamp": ts, "name": reaction}),
-        ("chat.postMessage", {"channel": channel, "thread_ts": thread_ts, "text": reply}),
-    ):
+    for attempt in range(attempts):
         try:
-            result = _slack_api(method, payload)
-            if not result.get("ok"):
-                logger.warning("%s rejected by Slack: %s", method, result.get("error"))
+            result = _slack_api("chat.postMessage", payload)
+            if result.get("ok"):
+                return True
+            logger.warning(
+                "postMessage rejected (attempt %d): %s", attempt + 1, result.get("error")
+            )
         except Exception:
-            # Case 2 territory: Step 2 adds the bounded retry on the reply
-            # post; for the skeleton, a structured log is the honest fallback.
-            logger.exception("%s failed in channel %s", method, channel)
+            logger.exception("postMessage failed (attempt %d)", attempt + 1)
+        if attempt < attempts - 1:
+            time.sleep(0.5 * (2**attempt))
+    logger.error("reply could not be posted after %d attempts", attempts)
+    return False
+
+
+def _react(method: str, channel: str, ts: str, name: str) -> None:
+    try:
+        result = _slack_api(method, {"channel": channel, "timestamp": ts, "name": name})
+        if not result.get("ok") and result.get("error") not in ("already_reacted", "no_reaction"):
+            logger.warning("%s(%s) rejected: %s", method, name, result.get("error"))
+    except Exception:
+        logger.exception("%s(%s) failed", method, name)
+
+
+def _resolve(channel: str, ts: str, thread_ts: str, reaction: str, text: str) -> None:
+    """Swap the eyes for the terminal reaction and reply in-thread.
+
+    Steps independently non-fatal: a reaction failure must not swallow the
+    reply, and vice versa. The user always gets a terminal signal from at
+    least one of them.
+    """
+    _react("reactions.remove", channel, ts, "eyes")
+    _react("reactions.add", channel, ts, reaction)
+    _post_with_retry({"channel": channel, "thread_ts": thread_ts, "text": text})
 
 
 def handler(event: dict, _context) -> None:
@@ -83,25 +150,31 @@ def handler(event: dict, _context) -> None:
     thread_ts = event.get("thread_ts") or ts
 
     reaction = "x"
-    reply = (
-        "\N{CROSS MARK} I heard you, but my engine isn't built yet (Step 2). "
-        "Soon I'll be able to qualify transcripts, handle objections, "
-        "position against competitors, and plan demos."
-    )
+    reply = "\N{CROSS MARK} Something went wrong on my side. Details are in the logs."
 
     try:
-        # Step 2: gateway screens the text, a structured model call
-        # classifies intent to a skill, the skill's pipeline runs
-        # (retrieval where the skill needs it), and `reply` becomes the
-        # result with reaction white_check_mark on success.
-        logger.info(
-            "stub invocation: chars=%d channel_type=%s",
-            len(event.get("text", "")),
-            event.get("channel_type", ""),
+        cfg = _config()
+        model = BedrockModelClient(cfg["model_id"], REGION)
+        gateway = Gateway(model=model, assignments=cfg["assignments"])
+
+        # The bot's own mention is transport addressing, not content.
+        text = _MENTION.sub("", event.get("text", "")).strip()
+        outcome = gateway.process(
+            Command(user_id=event.get("user_id", ""), text=text, channel=channel, ts=ts)
         )
+
+        if isinstance(outcome, Rejected):
+            reply = outcome.user_message
+            reaction = _REJECTION_REACTIONS.get(outcome.stage, "x")
+        else:
+            engine_reply = respond(outcome, model, cfg["rubric"])
+            # Belt and braces: the reply passes the redactor on the way out.
+            reply = gateway.outbound(engine_reply.text)
+            reaction = engine_reply.reaction
     except Exception:
+        # Case 1: whatever broke, the finally below still resolves the eyes.
         logger.exception("engine failure")
-        reply = "\N{CROSS MARK} That failed. Details are in the logs."
+        reply = "\N{CROSS MARK} Something went wrong on my side. Details are in the logs."
+        reaction = "x"
     finally:
-        # Case 1 guarantee: whatever happened above, the eyes resolve.
         _resolve(channel, ts, thread_ts, reaction, reply)
