@@ -30,9 +30,10 @@ import urllib.request
 
 import boto3
 
-from se_coach.engine import load_rubric, respond
+from se_coach.engine import Engine, load_rubric
 from se_coach.gateway import Command, Gateway, Rejected
 from se_coach.model import BedrockModelClient
+from se_coach.retrieval import retrieve
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -78,9 +79,10 @@ def _parameter(name: str) -> str:
 
 
 def _config() -> dict:
-    """Model id, RBAC assignments, rubric: fetched once per environment."""
+    """Model id, KB id, RBAC assignments, rubric: fetched once per environment."""
     if not _state:
         _state["model_id"] = _parameter("inference-model-id")
+        _state["kb_id"] = _parameter("kb-id")
         _state["assignments"] = json.loads(_parameter("rbac-assignments"))
         _state["rubric"] = load_rubric()
     return _state
@@ -167,7 +169,16 @@ def handler(event: dict, _context) -> None:
             reply = outcome.user_message
             reaction = _REJECTION_REACTIONS.get(outcome.stage, "x")
         else:
-            engine_reply = respond(outcome, model, cfg["rubric"])
+            engine = Engine(
+                model=model,
+                rubric=cfg["rubric"],
+                # Bind KB id and region here; the engine sees only a callable.
+                retriever=lambda query: retrieve(cfg["kb_id"], query, REGION, k=6),
+                # The indirect vector is screened by exactly the code the
+                # fixtures test, and audited with provenance by the gateway.
+                context_screen=gateway.screen_context,
+            )
+            engine_reply = engine.respond(outcome)
             # Belt and braces: the reply passes the redactor on the way out.
             reply = gateway.outbound(engine_reply.text)
             reaction = engine_reply.reaction
