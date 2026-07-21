@@ -59,3 +59,36 @@ def test_spans_carry_types_not_values(redactor):
 def test_marker_names_the_type(redactor):
     redacted, _ = redactor.redact("Call me on 07700 900123 today.")
     assert "[REDACTED:uk_phone]" in redacted
+
+
+def test_structured_redacts_pii_but_keeps_names(redactor):
+    # The outbound contract: structured PII goes, capitalised bigrams stay.
+    # Harriet Delacroix is a person name the inbound pass would strip; on the
+    # outbound path it must survive, because it cannot be a user's leaked name
+    # (inbound already removed those) — it is corpus prose.
+    text = "Ask Harriet Delacroix to confirm; card 4539 1488 0343 6467 on file."
+    redacted, spans = redactor.redact_structured(text)
+    assert "Harriet Delacroix" in redacted
+    assert "4539 1488 0343 6467" not in redacted
+    assert {s.type for s in spans} == {"card_number"}
+    assert not any(s.type == "person_name" for s in spans)
+
+
+def test_structured_leaves_corpus_prose_intact(redactor):
+    # The exact failure mode this path fixes: a KB-grounded sentence full of
+    # capitalised deployment-model and certification terms must pass through
+    # untouched. redact() would shred these; redact_structured() must not.
+    text = (
+        "Lead with In-Country Dedicated for hard residency; Country Dedicated "
+        "runs in their own account. SOC 2 Type II and ISO 27001 give evidence."
+    )
+    redacted, spans = redactor.redact_structured(text)
+    assert redacted == text
+    assert spans == ()
+
+
+def test_structured_and_full_agree_when_no_names(redactor):
+    # Where there are no name candidates, the two paths are identical — the
+    # only difference between them is the name heuristic.
+    text = "Sort code 09-01-27, account 12345678, DOB 03/11/1978."
+    assert redactor.redact_structured(text) == redactor.redact(text)

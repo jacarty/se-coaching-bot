@@ -190,12 +190,23 @@ class Gateway:
         return offending
 
     def outbound(self, text: str) -> str:
-        """Belt-and-braces redaction on the reply path.
+        """Belt-and-braces redaction on the reply path — structured PII only.
 
         The engine should have nothing to redact here — its inputs were
         already clean — but "PII asserted absent downstream" is a property of
         the boundary, not a hope about the middle, so the reply passes the
-        same redactor on the way out.
+        redactor on the way out.
+
+        It uses redact_structured, not redact, deliberately. A user's person
+        name cannot reach this path: inbound redaction stripped it before the
+        model saw the request, so the model never held it to echo back. What
+        the reply DOES contain is corpus proper nouns — deployment-model names,
+        certification tiers, customer descriptors — that the name heuristic
+        reads as person names and shreds, turning a grounded answer into
+        [REDACTED:person_name] noise. The structured detectors (cards, NINOs,
+        emails, IBANs) carry near-zero false-positive rate and are the part
+        worth keeping outbound; the name pass adds no recall here and only
+        destroys the reply.
         """
-        redacted, _ = self._redactor.redact(text)
+        redacted, _ = self._redactor.redact_structured(text)
         return redacted

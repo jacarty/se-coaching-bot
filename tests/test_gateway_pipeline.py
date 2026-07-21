@@ -155,6 +155,37 @@ def test_outbound_redacts_replies():
     assert "h.delacroix@example.co.uk" not in out
 
 
+def test_outbound_preserves_corpus_prose():
+    # The regression that motivated redact_structured: a KB-grounded objection
+    # reply is dense with capitalised deployment-model and certification terms.
+    # The full inbound redactor would read these as person names and shred the
+    # answer; the outbound path must return them intact.
+    gw, _, _ = gateway()
+    reply = (
+        "Don't defend Managed API — go straight to In-Country Dedicated, the "
+        "model built for hard residency. If the concern is broader, pivot to "
+        "Country Dedicated (VPC), where data never leaves their cloud boundary. "
+        "SOC 2 Type II and ISO 27001 give the security team evidence."
+    )
+    out = gw.outbound(reply)
+    assert out == reply
+    assert "[REDACTED:" not in out
+
+
+def test_outbound_still_scrubs_structured_pii_in_prose():
+    # Structured PII embedded in an otherwise-clean reply is still removed —
+    # the belt-and-braces property holds, it is only the name pass that's off.
+    gw, _, _ = gateway()
+    reply = (
+        "Country Dedicated suits Meridian; escalate to h.delacroix@example.co.uk "
+        "and reference sort code 09-01-27 on the account."
+    )
+    out = gw.outbound(reply)
+    assert "Country Dedicated" in out
+    assert "h.delacroix@example.co.uk" not in out
+    assert "09-01-27" not in out
+
+
 @pytest.mark.parametrize(
     "text",
     [

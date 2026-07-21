@@ -23,6 +23,23 @@ Industries...), or any token is a known non-name capitalised word (National
 Insurance, MEDDPICC elements). The exclusion sets are small, documented, and
 extensible; they are the price of not shipping a 200 MB NER model to answer
 ten fixture cases.
+
+Two boundaries, two methods. `redact` is the INBOUND boundary: it runs the
+full chain, name heuristic included, because inbound free-text is where an
+unknown person name actually arrives and must be stripped before any model,
+audit event, or downstream stage can hold it. `redact_structured` is the
+OUTBOUND boundary: structured detectors only, no name heuristic. The reason
+is not caution, it is correctness. Outbound the name heuristic adds no recall
+— a real user name cannot appear in a reply, because inbound redaction
+removed it before the model ever saw the text, so the only capitalised
+bigrams left outbound are corpus proper nouns (Country Dedicated, In-Country,
+SOC 2 Type II) and model prose. On those the heuristic is pure false
+positive: it shreds a KB-grounded answer into [REDACTED:person_name] soup and
+renders the reply useless. The structured detectors carry near-zero
+false-positive rate, so they are the belt-and-braces worth keeping. The
+inbound/outbound split lives in the Redactor contract below, not in a flag on
+one implementation, so a future PresidioRedactor inherits the same two-
+boundary obligation and the two paths cannot silently diverge.
 """
 
 import re
@@ -121,21 +138,45 @@ class Redaction:
 
 
 class Redactor(Protocol):
-    """The swap point. The default is the pattern chain; Presidio slots in here."""
+    """The swap point. The default is the pattern chain; Presidio slots in here.
+
+    Two methods, one per boundary. `redact` is the full inbound scrub; any
+    implementation must strip structured PII and free-text person names.
+    `redact_structured` is the outbound scrub: structured PII only, no name
+    detection, because inbound already removed user names and the outbound
+    name pass is all false positive on corpus prose. An implementation must
+    honour both — that is what stops the inbound and outbound paths drifting
+    apart when the redactor is swapped.
+    """
 
     def redact(self, text: str) -> tuple[str, tuple[Redaction, ...]]: ...
+
+    def redact_structured(self, text: str) -> tuple[str, tuple[Redaction, ...]]: ...
 
 
 class PatternRedactor:
     """The default Redactor: structured regexes + the name heuristic."""
 
     def redact(self, text: str) -> tuple[str, tuple[Redaction, ...]]:
-        candidates: list[tuple[int, int, str]] = []
+        candidates = self._structured_candidates(text)
+        candidates.extend(self._name_candidates(text))
+        return self._apply(text, candidates)
 
+    def redact_structured(self, text: str) -> tuple[str, tuple[Redaction, ...]]:
+        """Outbound scrub: structured detectors only, name heuristic skipped."""
+        return self._apply(text, self._structured_candidates(text))
+
+    @staticmethod
+    def _structured_candidates(text: str) -> list[tuple[int, int, str]]:
+        candidates: list[tuple[int, int, str]] = []
         for pii_type, pattern in _DETECTORS:
             for m in pattern.finditer(text):
                 candidates.append((m.start(), m.end(), pii_type))
+        return candidates
 
+    @staticmethod
+    def _name_candidates(text: str) -> list[tuple[int, int, str]]:
+        candidates: list[tuple[int, int, str]] = []
         for m in _NAME_CANDIDATE.finditer(text):
             tokens = m.group().split()
             if any(t in _ORG_TOKENS for t in tokens):
@@ -143,7 +184,12 @@ class PatternRedactor:
             if any(t in _NON_NAME_TOKENS for t in tokens):
                 continue
             candidates.append((m.start(), m.end(), "person_name"))
+        return candidates
 
+    @staticmethod
+    def _apply(
+        text: str, candidates: list[tuple[int, int, str]]
+    ) -> tuple[str, tuple[Redaction, ...]]:
         chosen = _resolve_overlaps(candidates)
 
         # Replace right-to-left so earlier offsets stay valid.
