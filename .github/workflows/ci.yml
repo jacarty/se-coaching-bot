@@ -24,6 +24,8 @@ on:
   pull_request:
     branches: [main, dev]
   workflow_dispatch: # re-sync the corpus on demand
+  schedule:
+    - cron: "0 6 * * 1"   # weekly graded run; also a free weekly drift-check plan
 
 permissions:
   contents: read
@@ -98,6 +100,28 @@ jobs:
         run: uv sync --group dev
       - name: Run eval harness (content pre-flight)
         run: uv run python -m evals.run
+
+  eval-graded:
+    name: Graded evals (cadenced, non-blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - name: Sync dependencies
+        run: uv sync --group dev
+      - name: Run graded evals
+        run: uv run python -m evals.run --graded --upload
 
   terraform:
     name: Terraform plan (PR) / apply (main)

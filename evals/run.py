@@ -1,16 +1,174 @@
-"""Eval harness entry.
-Phase 0 of the harness: the content-invariant pre-flight only, which is
-offline and model-free, so it runs anywhere, including the pytest gate.
+"""Eval harness entry (JAM-290).
+
+Two tiers behind one entry point:
+
+  uv run python -m evals.run              offline pre-flight only (CI gate use)
+  uv run python -m evals.run --graded     pre-flight, then the model-calling
+                                          layers: intent classification,
+                                          retrieval precision, qualification
+                                          grading (deterministic + judge)
+  ... --models id1,id2                    Design B: grade several models on
+                                          the same transcripts and judge
+  ... --upload                            write the scorecard to the corpus
+                                          bucket under eval-results/
+
+The pre-flight hard-stops the graded tiers: grading against malformed ground
+truth produces numbers that look like results. Thresholds below are the
+"thresholded" half of the CI story — provisional values, chosen to catch
+collapse rather than to certify excellence, and expected to be re-set once
+the first few scorecards exist. Scores over time are the scorecard JSONs
+accumulating under eval-results/, one per run, timestamped: the trend is the
+artefact, and it lives in the corpus bucket but outside the kb/ prefix, so
+the KB data source and the KB role's IAM can never see it.
+
+The judge caveat rides with every scorecard: judged rates are judge-dependent;
+compare under the same judge, trust deltas.
 """
 
+import argparse
+import dataclasses
+import json
 import sys
+import time
 
 from evals.validators import main as preflight
 
+# Provisional thresholds: collapse detectors, not quality certificates.
+# Re-set deliberately once a baseline exists; the scorecard records the values
+# in force so historical results stay interpretable after a change.
+THRESHOLDS = {
+    "schema_conformance": 0.90,
+    "gap_recall": 0.60,
+    "classification_accuracy": 0.80,
+    "retrieval_mean_precision": 0.50,
+}
 
-def main() -> int:
+DEFAULT_JUDGE = "global.anthropic.claude-sonnet-4-6"
+REGION = "eu-west-1"
+
+
+def _parameter(name: str) -> str:
+    import boto3
+
+    ssm = boto3.client("ssm", region_name=REGION)
+    return ssm.get_parameter(Name=f"/se-coach/{name}")["Parameter"]["Value"]
+
+
+def _graded(models_arg: str | None, judge_id: str, k: int) -> dict:
+    from evals.classification import score_classification
+    from evals.qualification import grade_models
+    from evals.retrieval_precision import score_retrieval
+    from se_coach.model import BedrockModelClient
+
+    primary = _parameter("inference-model-id")
+    model_ids = models_arg.split(",") if models_arg else [primary]
+
+    print(f"\nClassification accuracy ({primary}):")
+    classification = score_classification(BedrockModelClient(primary, REGION))
+    print(
+        f"  accuracy {classification.accuracy:.2f} over {classification.n_intented}; "
+        f"unclear handling {classification.unclear_handling:.2f} over {classification.n_unclear}"
+    )
+    for expected, got, request in classification.misroutes:
+        print(f"  misroute: {expected} -> {got}: {request!r}")
+
+    print(f"\nRetrieval precision (k={k}):")
+    retrieval = score_retrieval(_parameter("kb-id"), REGION, k)
+    print(f"  mean precision {retrieval.mean_precision:.2f}; top-1 {retrieval.top1_rate:.2f}")
+    for q in retrieval.per_query:
+        if q.precision < 1.0:
+            print(f"  {q.precision:.2f} ({q.relevant}/{q.retrieved}): {q.query!r}")
+
+    print(f"\nQualification grading (judge: {judge_id}; deltas portable, levels not):")
+    qualification = grade_models(model_ids, REGION, judge_id=judge_id)
+    for score in qualification:
+        judged = (
+            f"judged {score.judged_gap_identification:.2f}"
+            if score.judged_gap_identification is not None
+            else "judged n/a"
+        )
+        print(
+            f"  {score.model_id}: conformance {score.schema_conformance:.2f}, "
+            f"agreement {score.mean_agreement:.2f}, gap recall {score.gap_recall:.2f} "
+            f"(severe {score.severe_gap_recall:.2f}), precision {score.gap_precision:.2f}, "
+            f"{judged}"
+        )
+
+    return {
+        "classification": dataclasses.asdict(classification),
+        "retrieval": dataclasses.asdict(retrieval),
+        "qualification": [dataclasses.asdict(s) for s in qualification],
+        "primary_model": primary,
+        "judge": judge_id,
+    }
+
+
+def _apply_thresholds(results: dict) -> list[str]:
+    """Threshold the PRIMARY model only: comparison models are measurements,
+    not commitments, and a weak comparison model failing the run would punish
+    curiosity."""
+    primary = results["primary_model"]
+    primary_q = next(q for q in results["qualification"] if q["model_id"] == primary)
+    checks = {
+        "schema_conformance": primary_q["schema_conformance"],
+        "gap_recall": primary_q["gap_recall"],
+        "classification_accuracy": results["classification"]["accuracy"],
+        "retrieval_mean_precision": results["retrieval"]["mean_precision"],
+    }
+    return [
+        f"{name} {value:.2f} below threshold {THRESHOLDS[name]:.2f}"
+        for name, value in checks.items()
+        if value < THRESHOLDS[name]
+    ]
+
+
+def _upload(scorecard: dict) -> None:
+    import boto3
+
+    bucket = _parameter("corpus-bucket")
+    key = f"eval-results/{scorecard['ts']}.json"
+    boto3.client("s3", region_name=REGION).put_object(
+        Bucket=bucket, Key=key, Body=json.dumps(scorecard, indent=1).encode()
+    )
+    print(f"\nscorecard: s3://{bucket}/{key}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="SE coach eval harness")
+    parser.add_argument("--graded", action="store_true", help="run the model-calling layers")
+    parser.add_argument("--models", help="comma-separated model ids for Design B comparison")
+    parser.add_argument("--judge", default=DEFAULT_JUDGE, help="judge model id")
+    parser.add_argument("--k", type=int, default=6, help="retrieval k")
+    parser.add_argument("--upload", action="store_true", help="write scorecard to eval-results/")
+    args = parser.parse_args(argv)
+
     print("Eval harness: content-invariant pre-flight.\n")
-    return preflight()
+    if preflight() != 0:
+        # Grading against malformed ground truth produces plausible nonsense;
+        # hard-stop rather than caveat.
+        return 1
+    if not args.graded:
+        return 0
+
+    results = _graded(args.models, args.judge, args.k)
+    breaches = _apply_thresholds(results)
+
+    scorecard = {
+        "ts": time.strftime("%Y-%m-%dT%H-%M-%SZ", time.gmtime()),
+        "thresholds": THRESHOLDS,
+        "breaches": breaches,
+        **results,
+    }
+    if args.upload:
+        _upload(scorecard)
+
+    if breaches:
+        print("\nTHRESHOLD BREACHES:")
+        for b in breaches:
+            print(f"  {b}")
+        return 1
+    print("\nAll thresholds met.")
+    return 0
 
 
 if __name__ == "__main__":
