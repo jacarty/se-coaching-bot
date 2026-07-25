@@ -69,6 +69,7 @@ class BedrockModelClient:
         model_id: str,
         region: str = "eu-west-1",
         *,
+        max_tokens: int = 2048,
         enforce_schema: bool = False,
         schema_json: str | None = None,
     ) -> None:
@@ -79,6 +80,13 @@ class BedrockModelClient:
             raise ValueError("enforce_schema=True requires schema_json")
         self._model_id = model_id
         self._region = region
+        # A full eight-element MEDDPICC qualification with real findings runs
+        # 500-900 tokens; a verbose model formatting one field per line can go
+        # further. Bedrock's default max output is low enough to truncate that
+        # mid-JSON, which surfaces as a schema/parse failure that is really an
+        # unfinished response. 2048 leaves headroom for every skill's output
+        # without being wasteful. Overridable per construction.
+        self._max_tokens = max_tokens
         self._enforce_schema = enforce_schema
         self._schema_json = schema_json
         self._client = None  # lazily constructed; see _bedrock()
@@ -101,6 +109,11 @@ class BedrockModelClient:
             "modelId": self._model_id,
             "system": [{"text": system}],
             "messages": [{"role": "user", "content": [{"text": user}]}],
+            # Without this, Bedrock's low default max output truncates a full
+            # qualification mid-JSON — an incomplete response that then reads
+            # as a parse failure. Room to finish is the honest fix, not
+            # salvaging the fragment.
+            "inferenceConfig": {"maxTokens": self._max_tokens},
         }
 
         # The optional enhancement. Only Claude honours textFormat; enabling it

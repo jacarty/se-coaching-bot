@@ -42,9 +42,11 @@ from se_coach.qualify import parse_qualification
 
 logger = logging.getLogger(__name__)
 
-# How much of a failing response to keep. Enough to see the shape of the
-# failure (prose preamble, code fence, truncation, refusal) without turning
-# the cache into a transcript archive.
+# How much of a SUCCESSFUL response to keep: enough to eyeball the shape
+# without turning the cache into a transcript archive. Failures are kept in
+# FULL — a truncated failure excerpt cost three rounds of debugging that a
+# complete one would have settled immediately, and failures are rare enough
+# that their size does not matter.
 RAW_EXCERPT_CHARS = 600
 
 Progress = Callable[[str, int, int, str, str], None]
@@ -73,6 +75,10 @@ class TranscriptRecord:
     parse_error: str | None
     raw_excerpt: str
     agreement: float | None
+    # How much unwrapping the response needed before it validated. "none" is
+    # the model doing exactly as instructed; anything else is a presentation
+    # habit worth comparing across models.
+    repair: str = "none"
     elements: dict[str, dict[str, str]] = field(default_factory=dict)
     caught: list[str] = field(default_factory=list)
     missed: list[str] = field(default_factory=list)
@@ -128,6 +134,7 @@ def _record(
     grade: GradedTranscript,
     judge_verdict: dict[str, bool] | None,
     judge_error: str | None,
+    repair: str = "none",
 ) -> TranscriptRecord:
     elements: dict[str, dict[str, str]] = {}
     if qualification is not None:
@@ -144,9 +151,10 @@ def _record(
         transcript_id=transcript.transcript_id,
         parsed_ok=grade.parsed_ok,
         parse_error=parse_error,
-        # Kept on success too: a low-agreement pass is as worth reading as a
-        # failure, and 600 chars is cheap.
-        raw_excerpt=raw[:RAW_EXCERPT_CHARS],
+        # Failures keep the WHOLE response; successes keep a readable head.
+        # Diagnosing a failure from a truncated excerpt is guesswork, and the
+        # guesswork is what this field exists to prevent.
+        raw_excerpt=raw if not grade.parsed_ok else raw[:RAW_EXCERPT_CHARS],
         agreement=grade.agreement,
         elements=elements,
         caught=sorted(grade.gt_gaps & grade.predicted_gaps),
@@ -154,6 +162,7 @@ def _record(
         false_positives=sorted(grade.predicted_gaps - grade.gt_gaps),
         judge=judge_verdict,
         judge_error=judge_error,
+        repair=repair,
     )
 
 
@@ -229,12 +238,16 @@ def grade_model(
             grade,
             judge_verdict,
             judge_error,
+            repair=result.repair.value,
         )
         records.append(record)
         checkpoint.append(record)
 
         if on_progress:
-            status = "ok" if grade.parsed_ok else f"PARSE FAIL ({result.error})"
+            if grade.parsed_ok:
+                status = "ok" if result.clean else f"ok (repaired: {result.repair.value})"
+            else:
+                status = f"PARSE FAIL ({result.error})"
             on_progress(model.model_id, i, total, transcript.transcript_id, status)
 
     judged_rate = (judged_hits / judged_total) if judged_total else None

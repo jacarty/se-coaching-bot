@@ -111,6 +111,7 @@ def _graded(models_arg: str | None, judge_id: str, k: int, resume: bool) -> dict
             f"{judged}"
         )
 
+    _print_repairs(records)
     _print_failures(records)
 
     return {
@@ -121,6 +122,29 @@ def _graded(models_arg: str | None, judge_id: str, k: int, resume: bool) -> dict
         "primary_model": primary,
         "judge": judge_id,
     }
+
+
+def _print_repairs(records: list) -> None:
+    """Per-model output tidiness: how often the response needed unwrapping.
+
+    Conformance says a valid qualification was obtained; this says how well
+    the model followed "ONLY a JSON object, no prose, no code fence". A model
+    at 100% conformance via 100% repair is a different proposition from one
+    that never needs touching, and only this line distinguishes them.
+    """
+    from collections import Counter
+
+    by_model: dict[str, Counter] = {}
+    for r in records:
+        if r.parsed_ok:
+            by_model.setdefault(r.model_id, Counter())[r.repair] += 1
+    if not by_model:
+        return
+    print("\n  Output tidiness (of the responses that parsed):")
+    for model_id, counts in by_model.items():
+        total = sum(counts.values())
+        shape = ", ".join(f"{label} {n}/{total}" for label, n in counts.most_common())
+        print(f"    {model_id.split('.')[-1][:28]:<28} {shape}")
 
 
 def _print_failures(records: list) -> None:
@@ -136,9 +160,15 @@ def _print_failures(records: list) -> None:
         return
     print(f"\n  Parse failures ({len(failures)}):")
     for r in failures:
-        excerpt = r.raw_excerpt[:100].replace("\n", " ")
         print(f"    {r.model_id.split('.')[-1][:28]:<28} {r.transcript_id}  {r.parse_error}")
-        print(f"      raw: {excerpt!r}")
+        # Head AND tail: a response that fails usually does so at its end
+        # (cut off, or trailing prose), which a head-only excerpt never shows.
+        head = r.raw_excerpt[:160].replace("\n", " ")
+        tail = r.raw_excerpt[-160:].replace("\n", " ")
+        print(f"      head: {head!r}")
+        if len(r.raw_excerpt) > 320:
+            print(f"      tail: {tail!r}")
+        print(f"      ({len(r.raw_excerpt)} chars; full text in the scorecard)")
 
     judge_errors = [r for r in records if r.judge_error]
     if judge_errors:

@@ -164,6 +164,27 @@ def test_failure_record_keeps_the_raw_excerpt(transcript, cache_path):
     assert "Certainly!" in record.raw_excerpt
 
 
+def test_record_carries_the_repair_label(transcript, cache_path):
+    # The tidiness metric is only as good as this field. It was once printed
+    # correctly from the parse result while every stored record said "none",
+    # so the console looked right and the scorecard was silently wrong; this
+    # asserts the label survives all the way into the persisted record.
+    fenced = "```json\n" + _qualification_json(economic_buyer="gap") + "\n```"
+    model = FakeModelClient(fenced, model_id="m1")
+    _, records = grade_model(model, [transcript], rubric=RUBRIC, cache={})
+
+    assert records[0].parsed_ok
+    assert records[0].repair == "outer_fence"
+    # ...and it round-trips through the checkpoint, which the resume path reads.
+    assert checkpoint.load(cache_path)["m1|t99"]["repair"] == "outer_fence"
+
+
+def test_clean_output_records_no_repair(transcript, cache_path):
+    model = FakeModelClient(_qualification_json(), model_id="m1")
+    _, records = grade_model(model, [transcript], rubric=RUBRIC, cache={})
+    assert records[0].repair == "none"
+
+
 def test_record_holds_per_element_truth_and_prediction(transcript, cache_path):
     model = FakeModelClient(_qualification_json(economic_buyer="gap"), model_id="m1")
     _, records = grade_model(model, [transcript], rubric=RUBRIC, cache={})

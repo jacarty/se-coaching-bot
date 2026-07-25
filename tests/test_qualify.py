@@ -11,6 +11,7 @@ import json
 
 from se_coach.meddpicc import MeddpiccScore
 from se_coach.qualify import (
+    Repair,
     build_enforcement_schema,
     parse_qualification,
 )
@@ -73,7 +74,10 @@ def test_schema_violation_is_an_observable_failure():
     result = parse_qualification(client.model_id, client.generate("s", "u"))
 
     assert result.ok is False
-    assert result.error.startswith("schema:")
+    # The error names the failing element and the reason, not just a count:
+    # "which element and why" is what makes a failure diagnosable.
+    assert "enum" in result.error
+    assert "metrics" in result.error
 
 
 def test_enforcement_schema_sets_additional_properties_false_recursively():
@@ -87,13 +91,14 @@ def test_enforcement_schema_sets_additional_properties_false_recursively():
     assert element["additionalProperties"] is False
 
 
-def test_fenced_json_parses():
+def test_fenced_json_is_labelled_outer_fence():
     # The portability fix: a model that wraps valid JSON in a ```json fence
     # has produced the right structure and must grade as conformant, so every
     # model iterated through the harness is judged on structure not fencing.
     fenced = "```json\n" + _valid_json() + "\n```"
     result = parse_qualification("m", fenced)
     assert result.ok
+    assert result.repair is Repair.OUTER_FENCE
     # raw keeps the fence: the record shows what the model actually emitted.
     assert result.raw == fenced
 
@@ -108,8 +113,36 @@ def test_unfenced_json_still_parses():
     assert result.ok
 
 
-def test_prose_around_json_still_fails():
-    # unwrap only strips an OUTER fence; genuine prose wrapping is still a
-    # conformance failure, not silently salvaged.
+def test_prose_wrapped_json_parses_but_is_labelled_unclean():
+    # The production bot should not be brittle about a chatty model, so the
+    # brace-span rung salvages this. The salvage is RECORDED rather than
+    # hidden, so the eval can still tell a tidy model from a chatty one.
     result = parse_qualification("m", f"Here is the result: {_valid_json()} hope it helps")
+    assert result.ok
+    assert result.repair is Repair.BRACE_SPAN
+    assert not result.clean
+
+
+def test_clean_output_is_labelled_clean():
+    result = parse_qualification("m", _valid_json())
+    assert result.clean
+    assert result.repair is Repair.NONE
+
+
+def test_fence_with_trailing_prose_is_embedded_fence():
+    # The stochastic Haiku shape: a fence plus a sign-off. The anchored outer
+    # -fence rung misses it; the embedded rung catches it.
+    raw = "```json\n" + _valid_json() + "\n```\n\nLet me know if you'd like detail."
+    result = parse_qualification("m", raw)
+    assert result.ok
+    assert result.repair is Repair.EMBEDDED_FENCE
+
+
+def test_truncated_json_is_still_a_failure():
+    # Salvage must not extend to inventing the missing half of a cut-off
+    # response: an incomplete qualification is a real failure, and the error
+    # says so plainly.
+    truncated = "```json\n" + _valid_json()[:200]
+    result = parse_qualification("m", truncated)
     assert not result.ok
+    assert "json_invalid" in result.error
