@@ -18,12 +18,12 @@ be clever, only honest.
 """
 
 import json
-import re
 from enum import StrEnum
 
 from pydantic import BaseModel, Field, ValidationError
 
 from se_coach.model import ModelClient
+from se_coach.qualify import unwrap_fence
 
 
 class Skill(StrEnum):
@@ -65,8 +65,6 @@ Skills:
 Respond with ONLY a JSON object, no prose, no code fence:
 {"skill": "<one of: qualify|objection|position|demo_plan|unclear>", "confidence": <0.0-1.0>}"""
 
-_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$")
-
 
 def classify(model: ModelClient, screened_text: str) -> IntentVerdict:
     """One model call, one parse, no exceptions escape.
@@ -74,12 +72,12 @@ def classify(model: ModelClient, screened_text: str) -> IntentVerdict:
     Every failure path returns UNCLEAR at confidence 0.0 rather than raising:
     the pipeline's contract is that classification always yields a verdict,
     and an unparseable verdict means the model did not commit to a skill,
-    which is exactly what UNCLEAR encodes. Fences are stripped before parsing
-    because models add them despite instruction, and a fence is not a reason
-    to re-ask the user.
+    which is exactly what UNCLEAR encodes. An outer code fence is stripped by
+    the shared unwrap_fence (from qualify) before parsing, because a fence is
+    not a reason to re-ask the user.
     """
     raw = model.generate(_SYSTEM, screened_text)
-    cleaned = _FENCE.sub("", raw.strip())
+    cleaned = unwrap_fence(raw)
     try:
         return IntentVerdict.model_validate_json(cleaned)
     except (ValidationError, json.JSONDecodeError, ValueError):

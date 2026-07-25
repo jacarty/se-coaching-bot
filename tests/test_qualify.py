@@ -85,3 +85,31 @@ def test_enforcement_schema_sets_additional_properties_false_recursively():
     assert schema["additionalProperties"] is False
     element = schema["$defs"]["MeddpiccElement"]
     assert element["additionalProperties"] is False
+
+
+def test_fenced_json_parses():
+    # The portability fix: a model that wraps valid JSON in a ```json fence
+    # has produced the right structure and must grade as conformant, so every
+    # model iterated through the harness is judged on structure not fencing.
+    fenced = "```json\n" + _valid_json() + "\n```"
+    result = parse_qualification("m", fenced)
+    assert result.ok
+    # raw keeps the fence: the record shows what the model actually emitted.
+    assert result.raw == fenced
+
+
+def test_bare_fence_without_language_parses():
+    fenced = "```\n" + _valid_json() + "\n```"
+    assert parse_qualification("m", fenced).ok
+
+
+def test_unfenced_json_still_parses():
+    result = parse_qualification("m", _valid_json())
+    assert result.ok
+
+
+def test_prose_around_json_still_fails():
+    # unwrap only strips an OUTER fence; genuine prose wrapping is still a
+    # conformance failure, not silently salvaged.
+    result = parse_qualification("m", f"Here is the result: {_valid_json()} hope it helps")
+    assert not result.ok

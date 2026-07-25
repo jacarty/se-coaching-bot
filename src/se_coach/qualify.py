@@ -20,14 +20,40 @@ exceptions. It also carries the model_id, stamped by the engine from the seam's
 identity, because a model comparison is meaningless without knowing which model
 produced each result. The seam stays a dumb text pipe; the engine, which knows
 which model it invoked, does the stamping.
+
+Fence tolerance. Many models wrap JSON in a ```json ... ``` markdown fence even
+when told not to; Claude models do it often, some every time. A fence is a
+presentation habit, not a failure to produce the right structure, so the parse
+strips one before validating — the same unwrap intent.classify already applies,
+now shared from here so the engine and the eval treat model output identically
+and every model iterated through the harness over time is judged on structure,
+not on whether it fenced. If a caller ever needs to measure literal "no fence"
+obedience, that is a separate, narrower check; conformance here means the
+qualification was well-formed.
 """
 
 import json
+import re
 from dataclasses import dataclass
 
 from pydantic import ValidationError
 
 from se_coach.meddpicc import MeddpiccQualification
+
+# A single leading ```json / ``` fence and its closing partner. Non-greedy and
+# anchored so it only unwraps an outer fence, never edits fenced content that
+# might legitimately appear inside a string value.
+_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
+
+
+def unwrap_fence(raw: str) -> str:
+    """Strip one outer markdown code fence, if present. Otherwise unchanged.
+
+    Shared by parse_qualification and intent.classify so fence handling lives
+    in exactly one place. Idempotent on already-clean text.
+    """
+    match = _FENCE.match(raw.strip())
+    return match.group(1) if match else raw
 
 
 @dataclass(frozen=True)
@@ -37,7 +63,8 @@ class QualificationResult:
     Exactly one of qualification / error is set. ok discriminates. model_id and
     raw are always present: the eval needs the model identity to compare, and
     raw is kept so a failed parse can be inspected (or, later, re-graded offline)
-    without another model call.
+    without another model call. raw is the ORIGINAL text, fence and all, so the
+    record shows exactly what the model emitted.
     """
 
     model_id: str
@@ -57,15 +84,19 @@ def parse_qualification(model_id: str, raw: str) -> QualificationResult:
     exception, so the caller chooses whether to treat them as an apology (worker)
     or a tally (eval):
 
-      - the text is not JSON at all (model wrapped it in prose or a fence);
+      - the text is not JSON at all (model wrapped it in prose);
       - the text is JSON but does not satisfy the schema (wrong shape, a score
         outside covered|partial|gap, a missing element, an unknown key).
 
-    model_validate_json handles both, but its JSON and schema errors read
-    differently, so they are labelled for whoever inspects the tally later.
+    An outer code fence is stripped first (see unwrap_fence): it is a
+    presentation habit, not a structural failure, and stripping it is what keeps
+    conformance a measure of structure across every model the harness compares.
+    The stored raw stays the original so a record shows what was actually
+    emitted.
     """
+    candidate = unwrap_fence(raw)
     try:
-        qualification = MeddpiccQualification.model_validate_json(raw)
+        qualification = MeddpiccQualification.model_validate_json(candidate)
     except ValidationError as exc:
         return QualificationResult(
             model_id=model_id, raw=raw, error=f"schema: {exc.error_count()} error(s)"

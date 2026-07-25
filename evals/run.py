@@ -9,17 +9,24 @@ Two tiers behind one entry point:
                                           grading (deterministic + judge)
   ... --models id1,id2                    Design B: grade several models on
                                           the same transcripts and judge
-  ... --upload                            write the scorecard to the corpus
-                                          bucket under eval-results/
+  ... --fresh                             ignore the checkpoint cache
+  ... --upload                            also write the scorecard to the
+                                          corpus bucket under eval-results/
+
+Long runs are checkpointed per (model, transcript) as they land, so an
+interrupted run resumes rather than restarts, and progress prints per call
+rather than going silent for ten minutes.
+
+Every graded run writes a scorecard locally, whether or not --upload is set:
+a run that produced numbers and kept none of them is a run you have to do
+again. The scorecard carries the per-transcript records — raw excerpts,
+per-element truth-vs-prediction, judge verdicts — because aggregates alone
+cannot tell you WHY a model scored what it scored.
 
 The pre-flight hard-stops the graded tiers: grading against malformed ground
-truth produces numbers that look like results. Thresholds below are the
-"thresholded" half of the CI story — provisional values, chosen to catch
-collapse rather than to certify excellence, and expected to be re-set once
-the first few scorecards exist. Scores over time are the scorecard JSONs
-accumulating under eval-results/, one per run, timestamped: the trend is the
-artefact, and it lives in the corpus bucket but outside the kb/ prefix, so
-the KB data source and the KB role's IAM can never see it.
+truth produces numbers that look like results. Thresholds are provisional,
+chosen to catch collapse rather than certify excellence, and recorded in
+each scorecard so historical results stay interpretable when they change.
 
 The judge caveat rides with every scorecard: judged rates are judge-dependent;
 compare under the same judge, trust deltas.
@@ -30,12 +37,12 @@ import dataclasses
 import json
 import sys
 import time
+from pathlib import Path
 
+from evals import checkpoint
 from evals.validators import main as preflight
 
 # Provisional thresholds: collapse detectors, not quality certificates.
-# Re-set deliberately once a baseline exists; the scorecard records the values
-# in force so historical results stay interpretable after a change.
 THRESHOLDS = {
     "schema_conformance": 0.90,
     "gap_recall": 0.60,
@@ -45,6 +52,7 @@ THRESHOLDS = {
 
 DEFAULT_JUDGE = "global.anthropic.claude-sonnet-4-6"
 REGION = "eu-west-1"
+RESULTS_DIR = Path("eval-results")
 
 
 def _parameter(name: str) -> str:
@@ -54,7 +62,13 @@ def _parameter(name: str) -> str:
     return ssm.get_parameter(Name=f"/se-coach/{name}")["Parameter"]["Value"]
 
 
-def _graded(models_arg: str | None, judge_id: str, k: int) -> dict:
+def _progress(model_id: str, i: int, n: int, transcript_id: str, status: str) -> None:
+    # Short model id: the full inference-profile ids are too long to scan.
+    short = model_id.split(".")[-1][:28]
+    print(f"    [{i:>2}/{n}] {short:<28} {transcript_id}  {status}", flush=True)
+
+
+def _graded(models_arg: str | None, judge_id: str, k: int, resume: bool) -> dict:
     from evals.classification import score_classification
     from evals.qualification import grade_models
     from evals.retrieval_precision import score_retrieval
@@ -63,7 +77,7 @@ def _graded(models_arg: str | None, judge_id: str, k: int) -> dict:
     primary = _parameter("inference-model-id")
     model_ids = models_arg.split(",") if models_arg else [primary]
 
-    print(f"\nClassification accuracy ({primary}):")
+    print(f"\nClassification accuracy ({primary}):", flush=True)
     classification = score_classification(BedrockModelClient(primary, REGION))
     print(
         f"  accuracy {classification.accuracy:.2f} over {classification.n_intented}; "
@@ -72,15 +86,18 @@ def _graded(models_arg: str | None, judge_id: str, k: int) -> dict:
     for expected, got, request in classification.misroutes:
         print(f"  misroute: {expected} -> {got}: {request!r}")
 
-    print(f"\nRetrieval precision (k={k}):")
+    print(f"\nRetrieval precision (k={k}):", flush=True)
     retrieval = score_retrieval(_parameter("kb-id"), REGION, k)
     print(f"  mean precision {retrieval.mean_precision:.2f}; top-1 {retrieval.top1_rate:.2f}")
     for q in retrieval.per_query:
         if q.precision < 1.0:
             print(f"  {q.precision:.2f} ({q.relevant}/{q.retrieved}): {q.query!r}")
 
-    print(f"\nQualification grading (judge: {judge_id}; deltas portable, levels not):")
-    qualification = grade_models(model_ids, REGION, judge_id=judge_id)
+    print(f"\nQualification grading (judge: {judge_id}; deltas portable, levels not):", flush=True)
+    qualification, records = grade_models(
+        model_ids, REGION, judge_id=judge_id, resume=resume, on_progress=_progress
+    )
+    print()
     for score in qualification:
         judged = (
             f"judged {score.judged_gap_identification:.2f}"
@@ -94,13 +111,39 @@ def _graded(models_arg: str | None, judge_id: str, k: int) -> dict:
             f"{judged}"
         )
 
+    _print_failures(records)
+
     return {
         "classification": dataclasses.asdict(classification),
         "retrieval": dataclasses.asdict(retrieval),
         "qualification": [dataclasses.asdict(s) for s in qualification],
+        "transcripts": [dataclasses.asdict(r) for r in records],
         "primary_model": primary,
         "judge": judge_id,
     }
+
+
+def _print_failures(records: list) -> None:
+    """Surface parse failures inline: the diagnostic that the aggregate hides.
+
+    One line per failing transcript with the start of what the model actually
+    returned. A model failing all 20 the same way is a fixable prompt or
+    parse problem; failing 4 different ways is a capability signal. You
+    cannot tell those apart from a conformance number.
+    """
+    failures = [r for r in records if not r.parsed_ok]
+    if not failures:
+        return
+    print(f"\n  Parse failures ({len(failures)}):")
+    for r in failures:
+        excerpt = r.raw_excerpt[:100].replace("\n", " ")
+        print(f"    {r.model_id.split('.')[-1][:28]:<28} {r.transcript_id}  {r.parse_error}")
+        print(f"      raw: {excerpt!r}")
+
+    judge_errors = [r for r in records if r.judge_error]
+    if judge_errors:
+        ids = ", ".join(r.transcript_id for r in judge_errors)
+        print(f"\n  Judge parse failures ({len(judge_errors)}): {ids}")
 
 
 def _apply_thresholds(results: dict) -> list[str]:
@@ -122,15 +165,22 @@ def _apply_thresholds(results: dict) -> list[str]:
     ]
 
 
+def _write_local(scorecard: dict) -> Path:
+    RESULTS_DIR.mkdir(exist_ok=True)
+    path = RESULTS_DIR / f"{scorecard['ts']}.json"
+    path.write_text(json.dumps(scorecard, indent=1, default=str), encoding="utf-8")
+    return path
+
+
 def _upload(scorecard: dict) -> None:
     import boto3
 
     bucket = _parameter("corpus-bucket")
     key = f"eval-results/{scorecard['ts']}.json"
     boto3.client("s3", region_name=REGION).put_object(
-        Bucket=bucket, Key=key, Body=json.dumps(scorecard, indent=1).encode()
+        Bucket=bucket, Key=key, Body=json.dumps(scorecard, indent=1, default=str).encode()
     )
-    print(f"\nscorecard: s3://{bucket}/{key}")
+    print(f"uploaded: s3://{bucket}/{key}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -139,7 +189,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--models", help="comma-separated model ids for Design B comparison")
     parser.add_argument("--judge", default=DEFAULT_JUDGE, help="judge model id")
     parser.add_argument("--k", type=int, default=6, help="retrieval k")
-    parser.add_argument("--upload", action="store_true", help="write scorecard to eval-results/")
+    parser.add_argument("--fresh", action="store_true", help="ignore the checkpoint cache")
+    parser.add_argument("--upload", action="store_true", help="also write scorecard to S3")
     args = parser.parse_args(argv)
 
     print("Eval harness: content-invariant pre-flight.\n")
@@ -150,7 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.graded:
         return 0
 
-    results = _graded(args.models, args.judge, args.k)
+    if args.fresh:
+        checkpoint.clear()
+
+    results = _graded(args.models, args.judge, args.k, resume=not args.fresh)
     breaches = _apply_thresholds(results)
 
     scorecard = {
@@ -159,8 +213,14 @@ def main(argv: list[str] | None = None) -> int:
         "breaches": breaches,
         **results,
     }
+    path = _write_local(scorecard)
+    print(f"\nscorecard: {path}")
     if args.upload:
         _upload(scorecard)
+
+    # The run completed; the cache has served its purpose and would otherwise
+    # make the next run a replay of this one.
+    checkpoint.clear()
 
     if breaches:
         print("\nTHRESHOLD BREACHES:")

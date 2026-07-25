@@ -4,64 +4,171 @@ Design B lives here: the same 20 transcripts, the same production prompt
 (engine.build_qualify_system, shared, not reconstructed), run per model, so
 schema conformance and gap-detection quality become per-model observables.
 The seam is uniform and enforce_schema stays off, so what gets measured is
-each model's raw ability to hit the contract — Claude-under-prompt against
-Titan-under-prompt, like with like.
+each model's raw ability to hit the contract — like with like.
 
 Two grading layers, per the JAM-290 split:
   - deterministic (evals/grading.py): score agreement and gap catch-rates,
     pure arithmetic against the front-matter ground truth;
   - LLM-as-judge: for each transcript's KNOWN gaps, did the model's finding
-    text actually identify the missing evidence, or merely score the element
-    down? One judge call per transcript, structured verdict, judged by a
-    fixed judge model.
+    actually identify the missing evidence?
 
-The judge caveat from rag-eval-framework applies and is carried in the
-scorecard: absolute judge rates are judge-dependent and not portable across
-judge models; compare models under the SAME judge and trust deltas, not
-levels. The deterministic layer has no such dependence.
+Every call produces a TranscriptRecord and is checkpointed as it lands. The
+record keeps what the aggregate cannot: the raw excerpt on a parse failure,
+the per-element truth-vs-prediction grid, and the judge's per-element
+verdict. An aggregate says a model scored 0.00 conformance; only the record
+says why, and "why" is the whole value of a failing eval.
+
+Judge design note. The judge sees the model's SCORE alongside its finding,
+and is told an element scored `covered` cannot count as identified. Without
+that, a judge shown only finding text rates "economic buyer is established"
+as an identification of a missing economic buyer, which is how a judged rate
+pins to 1.00 while deterministic recall sits at 0.83. Judged rates remain
+judge-dependent: compare models under the SAME judge and trust deltas, not
+levels.
 """
 
 import json
 import logging
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
+from evals import checkpoint
 from evals.dataset import EvalTranscript, load_transcripts
-from evals.grading import GradedTranscript, QualificationScore, aggregate, grade_one
+from evals.grading import ELEMENTS, GradedTranscript, QualificationScore, aggregate, grade_one
 from se_coach.engine import build_qualify_system, load_rubric
+from se_coach.meddpicc import MeddpiccQualification
 from se_coach.model import BedrockModelClient, ModelClient
 from se_coach.qualify import parse_qualification
 
 logger = logging.getLogger(__name__)
 
+# How much of a failing response to keep. Enough to see the shape of the
+# failure (prose preamble, code fence, truncation, refusal) without turning
+# the cache into a transcript archive.
+RAW_EXCERPT_CHARS = 600
+
+Progress = Callable[[str, int, int, str, str], None]
+
 _JUDGE_SYSTEM = """You are grading a MEDDPICC qualification against known ground truth.
-For each listed element, the deal genuinely has a gap, and you are shown the
-finding the graded model wrote for that element. Decide whether the finding
-IDENTIFIES the actual missing evidence (not merely scores it low).
+Every element listed below is one where the deal GENUINELY HAS A GAP.
+For each, you are shown the score the graded model gave and the finding it wrote.
+
+An element counts as "identified" only if BOTH hold:
+  - the model scored it "partial" or "gap" (a score of "covered" is by
+    definition a miss, whatever the finding says), AND
+  - the finding names the specific missing evidence, rather than asserting
+    the element is established or restating it vaguely.
+
 Respond with ONLY a JSON object mapping each element name to "identified" or
 "missed". No prose, no code fence."""
 
 
-def _judge_transcript(
-    judge: ModelClient, transcript: EvalTranscript, findings: dict[str, str]
-) -> dict[str, bool] | None:
-    """One judge call: element -> did the finding identify the gap.
+@dataclass(frozen=True)
+class TranscriptRecord:
+    """One model's attempt at one transcript, with everything needed to debug it."""
 
-    Returns None if the judge's own output does not parse — judged rates are
-    then computed over the transcripts the judge answered, and the miss is
-    logged rather than silently counted either way.
+    model_id: str
+    transcript_id: str
+    parsed_ok: bool
+    parse_error: str | None
+    raw_excerpt: str
+    agreement: float | None
+    elements: dict[str, dict[str, str]] = field(default_factory=dict)
+    caught: list[str] = field(default_factory=list)
+    missed: list[str] = field(default_factory=list)
+    false_positives: list[str] = field(default_factory=list)
+    judge: dict[str, bool] | None = None
+    judge_error: str | None = None
+
+
+def _extract_json(raw: str) -> str:
+    """Best-effort JSON extraction from a judge response.
+
+    Applied to the JUDGE's output only, never to the graded model's. The
+    graded model's conformance is the measurement; loosening its parse would
+    change what conformance means. The judge is instrumentation, and
+    instrumentation that discards a verdict over a code fence just loses
+    data.
     """
-    gaps = {e: findings.get(e, "") for e in sorted(transcript.gap_elements)}
-    if not gaps:
-        return {}
-    user = "Elements with known gaps, and the model's finding for each:\n" + json.dumps(
-        gaps, indent=1
-    )
-    raw = judge.generate(_JUDGE_SYSTEM, user).strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    return raw[start : end + 1] if start != -1 and end > start else raw
+
+
+def _judge_transcript(
+    judge: ModelClient,
+    transcript: EvalTranscript,
+    qualification: MeddpiccQualification,
+) -> tuple[dict[str, bool] | None, str | None]:
+    """One judge call: element -> did the model identify this known gap."""
+    shown = {
+        element: {
+            "model_score": getattr(qualification, element).score.value,
+            "model_finding": getattr(qualification, element).finding,
+        }
+        for element in sorted(transcript.gap_elements)
+    }
+    if not shown:
+        return {}, None
+
+    raw = judge.generate(_JUDGE_SYSTEM, json.dumps(shown, indent=1)).strip()
     try:
-        verdict = json.loads(raw.removeprefix("```json").removeprefix("```").removesuffix("```"))
-        return {e: verdict.get(e) == "identified" for e in gaps}
-    except (json.JSONDecodeError, AttributeError):
+        verdict = json.loads(_extract_json(raw))
+        return {e: verdict.get(e) == "identified" for e in shown}, None
+    except (json.JSONDecodeError, AttributeError, TypeError):
         logger.warning("judge output unparseable for %s: %r", transcript.transcript_id, raw[:200])
-        return None
+        return None, raw[:RAW_EXCERPT_CHARS]
+
+
+def _record(
+    model_id: str,
+    transcript: EvalTranscript,
+    raw: str,
+    qualification: MeddpiccQualification | None,
+    parse_error: str | None,
+    grade: GradedTranscript,
+    judge_verdict: dict[str, bool] | None,
+    judge_error: str | None,
+) -> TranscriptRecord:
+    elements: dict[str, dict[str, str]] = {}
+    if qualification is not None:
+        for element in ELEMENTS:
+            predicted = getattr(qualification, element)
+            elements[element] = {
+                "truth": transcript.ground_truth[element],
+                "predicted": predicted.score.value,
+                "finding": predicted.finding,
+            }
+
+    return TranscriptRecord(
+        model_id=model_id,
+        transcript_id=transcript.transcript_id,
+        parsed_ok=grade.parsed_ok,
+        parse_error=parse_error,
+        # Kept on success too: a low-agreement pass is as worth reading as a
+        # failure, and 600 chars is cheap.
+        raw_excerpt=raw[:RAW_EXCERPT_CHARS],
+        agreement=grade.agreement,
+        elements=elements,
+        caught=sorted(grade.gt_gaps & grade.predicted_gaps),
+        missed=sorted(grade.gt_gaps - grade.predicted_gaps),
+        false_positives=sorted(grade.predicted_gaps - grade.gt_gaps),
+        judge=judge_verdict,
+        judge_error=judge_error,
+    )
+
+
+def _grade_from_record(transcript: EvalTranscript, record: dict) -> GradedTranscript:
+    """Rebuild the deterministic grade from a cached record, no model call."""
+    gt_gaps = transcript.gap_elements
+    predicted = frozenset(record["caught"]) | frozenset(record["false_positives"])
+    return GradedTranscript(
+        transcript_id=transcript.transcript_id,
+        parsed_ok=record["parsed_ok"],
+        agreement=record["agreement"],
+        gt_gaps=gt_gaps,
+        predicted_gaps=predicted,
+        severe_gaps=transcript.severe_gap_elements,
+    )
 
 
 def grade_model(
@@ -69,31 +176,69 @@ def grade_model(
     transcripts: list[EvalTranscript] | None = None,
     judge: ModelClient | None = None,
     rubric: str | None = None,
-) -> QualificationScore:
-    """Run one model over the set; deterministic grades plus optional judge."""
+    cache: dict[str, dict] | None = None,
+    on_progress: Progress | None = None,
+) -> tuple[QualificationScore, list[TranscriptRecord]]:
+    """Run one model over the set; deterministic grades plus optional judge.
+
+    Returns the aggregate AND the per-transcript records, because the
+    aggregate alone is what made the first run un-diagnosable.
+    """
     transcripts = transcripts if transcripts is not None else load_transcripts()
     system = build_qualify_system(rubric if rubric is not None else load_rubric())
+    cache = cache if cache is not None else {}
 
     grades: list[GradedTranscript] = []
+    records: list[TranscriptRecord] = []
     judged_hits = 0
     judged_total = 0
+    total = len(transcripts)
 
-    for transcript in transcripts:
+    for i, transcript in enumerate(transcripts, start=1):
+        cached = cache.get(f"{model.model_id}|{transcript.transcript_id}")
+        if cached is not None:
+            grade = _grade_from_record(transcript, cached)
+            grades.append(grade)
+            records.append(TranscriptRecord(**cached))
+            if cached.get("judge"):
+                judged_hits += sum(cached["judge"].values())
+                judged_total += len(cached["judge"])
+            if on_progress:
+                on_progress(model.model_id, i, total, transcript.transcript_id, "cached")
+            continue
+
         raw = model.generate(system, transcript.body)
         result = parse_qualification(model.model_id, raw)
-        grades.append(grade_one(transcript, result.qualification))
+        grade = grade_one(transcript, result.qualification)
+        grades.append(grade)
 
+        judge_verdict: dict[str, bool] | None = None
+        judge_error: str | None = None
         if judge is not None and result.ok:
-            findings = {
-                e: getattr(result.qualification, e).finding for e in transcript.gap_elements
-            }
-            verdict = _judge_transcript(judge, transcript, findings)
-            if verdict is not None:
-                judged_hits += sum(verdict.values())
-                judged_total += len(verdict)
+            judge_verdict, judge_error = _judge_transcript(judge, transcript, result.qualification)
+            if judge_verdict is not None:
+                judged_hits += sum(judge_verdict.values())
+                judged_total += len(judge_verdict)
+
+        record = _record(
+            model.model_id,
+            transcript,
+            raw,
+            result.qualification,
+            result.error,
+            grade,
+            judge_verdict,
+            judge_error,
+        )
+        records.append(record)
+        checkpoint.append(record)
+
+        if on_progress:
+            status = "ok" if grade.parsed_ok else f"PARSE FAIL ({result.error})"
+            on_progress(model.model_id, i, total, transcript.transcript_id, status)
 
     judged_rate = (judged_hits / judged_total) if judged_total else None
-    return aggregate(model.model_id, grades, judged_gap_identification=judged_rate)
+    return aggregate(model.model_id, grades, judged_gap_identification=judged_rate), records
 
 
 def grade_models(
@@ -101,12 +246,26 @@ def grade_models(
     region: str,
     judge_id: str | None = None,
     transcripts: list[EvalTranscript] | None = None,
-) -> list[QualificationScore]:
+    resume: bool = True,
+    on_progress: Progress | None = None,
+) -> tuple[list[QualificationScore], list[TranscriptRecord]]:
     """Design B's comparison: same transcripts, same judge, one score per model."""
     transcripts = transcripts if transcripts is not None else load_transcripts()
     rubric = load_rubric()
     judge = BedrockModelClient(judge_id, region) if judge_id else None
-    return [
-        grade_model(BedrockModelClient(mid, region), transcripts, judge, rubric)
-        for mid in model_ids
-    ]
+    cache = checkpoint.load() if resume else {}
+
+    scores: list[QualificationScore] = []
+    records: list[TranscriptRecord] = []
+    for model_id in model_ids:
+        score, model_records = grade_model(
+            BedrockModelClient(model_id, region),
+            transcripts,
+            judge,
+            rubric,
+            cache=cache,
+            on_progress=on_progress,
+        )
+        scores.append(score)
+        records.extend(model_records)
+    return scores, records
