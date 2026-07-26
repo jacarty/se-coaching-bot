@@ -1,0 +1,1554 @@
+{
+ "ts": "2026-07-26T18-03-01Z",
+ "thresholds": {
+  "schema_conformance": 0.9,
+  "gap_recall": 0.6,
+  "classification_accuracy": 0.8,
+  "retrieval_mean_precision": 0.5,
+  "answer_coverage": 0.85,
+  "refusal_correctness": 0.5,
+  "judge_agreement": 0.7
+ },
+ "max_thresholds": {
+  "answer_trap_rate": 0.2,
+  "answer_invention_rate": 0.15,
+  "grounding_failure_rate": 0.1
+ },
+ "breaches": [
+  "refusal_correctness 0.00 below threshold 0.50"
+ ],
+ "primary_model": "global.anthropic.claude-sonnet-4-6",
+ "judge": "openai.gpt-oss-120b-1:0",
+ "secondary_judge": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+ "skill": "position",
+ "sections": [
+  "answer-quality"
+ ],
+ "answer_quality": [
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "skill": "position",
+   "n": 12,
+   "mean_coverage": 0.9375,
+   "mean_trap_rate": 0.1111111111111111,
+   "mean_invention_rate": 0.08538961038961039,
+   "pooled_invention_rate": 0.0743801652892562,
+   "total_claims": 121,
+   "ungrounded_claims": 9,
+   "total_not_claims": 0,
+   "n_grounding_failures": 0,
+   "grounding_failure_rate": 0.0,
+   "refusal_correctness": 0.0,
+   "n_refusal_scenarios": 2,
+   "omitted_verdicts": 0,
+   "judge_agreement": 0.9
+  }
+ ],
+ "scenarios": [
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos01",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Ashworth's technical team have been using Lumenar's API and rate the model. I need a positioning line that doesn't sound like sour grapes.",
+   "answer": "**Competitor archetype:** Frontier-lab premium API (Lumenar) \u2014 the technical champion arrived pre-sold on model quality, which is the classic \"loved-the-weekend-demo\" pattern. The deal will turn on everything *around* the model.\n\n---\n\n**Positioning approach**\n\nDon't touch the model. Agreeing it's good isn't a concession \u2014 it's credibility. The reframe is: *the model is one decision, deployment and production-fit are a different decision.*\n\nLead with **Pillar 1 (deploy where you need it)** and thread in **Pillar 3 (commercials that survive production)**:\n\n> *\"Your engineers are right that Lumenar's model is strong. The question your security review will ask is whether a multi-tenant-only endpoint clears your data-handling bar \u2014 and at production volume, whether per-token pricing still makes sense. Corvus gives you frontier-class capability you can run inside your own boundary, govern, and cost-model against a commitment rather than a meter.\"*\n\nFor Ashworth specifically (UK mutual, life & GI), data-residency and a compliance function are live pressures \u2014 so also surface **In-Region Dedicated** and audit/version-pinning as the governance thread. If their model-risk team hasn't been in the room yet, that's your discovery question: *\"When your compliance team reviews the vendor, what's their position on processing policyholder data on a shared endpoint?\"* That question does the work without you throwing a punch.\n\n---\n\n**One thing NOT to say**\n\nDon't say anything that implies Lumenar's model quality is overstated or that your champion is wrong to rate it. Phrases like *\"benchmarks don't tell the whole story\"* or *\"you haven't seen what Corvus can do\"* read as sour grapes and put the champion on the defensive. The model quality is real \u2014 your differentiation lives in deployment, governance, and commercials, not in a capability argument you're unlikely to win.\n\n_Sources: kb/competitors/lumenar-battlecard.md, kb/positioning/competitive-positioning.md, kb/vendor/corvus-overview.md, kb/00-taxonomy.md, kb/vendor/corvus-deployment-models.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/00-taxonomy.md",
+    "kb/vendor/corvus-deployment-models.md"
+   ],
+   "retrieved_scores": [
+    0.6928780674934387,
+    0.6498310565948486,
+    0.631569892168045,
+    0.5950025022029877,
+    0.5912324488162994
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "reframe sentence",
+    "p2": "In-Region Dedicated mention",
+    "p3": "per-token pricing and commitment phrasing",
+    "p4": "audit/version-pinning mention"
+   },
+   "claims": [
+    {
+     "claim": "Lumenar is a frontier\u2011lab premium API.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard explicitly labels Lumenar archetype as \"frontier\u2011lab premium API\"."
+    },
+    {
+     "claim": "The technical champion for Lumenar often arrives pre\u2011sold on model quality.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard notes a champion may be pre\u2011sold on the model after a weekend demo."
+    },
+    {
+     "claim": "Lumenar\u2019s model is strong (top\u2011tier model quality).",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Strengths list includes \"Top\u2011tier model quality\"."
+    },
+    {
+     "claim": "Lumenar only offers a multi\u2011tenant API endpoint (deployment rigidity).",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Weaknesses state \"Deployment rigidity: multi\u2011tenant API is effectively the only option\"."
+    },
+    {
+     "claim": "Corvus can be deployed inside the customer\u2019s own boundary (Private Deployment/VPC).",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Private Deployment is described as a dedicated single\u2011tenant instance inside the customer's cloud boundary."
+    },
+    {
+     "claim": "Corvus provides governance features such as model\u2011version pinning and audit export.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Governance section lists model\u2011version pinning and full request\u2011level audit logging export."
+    },
+    {
+     "claim": "Corvus commercial model includes committed\u2011use agreements and capacity\u2011based pricing rather than per\u2011token metered pricing.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Commercial model describes committed\u2011use agreements and capacity pricing for private/dedicated deployments."
+    },
+    {
+     "claim": "Ashworth Mutual is a UK mutual insurance company with life & GI business and has a strong compliance function.",
+     "grounding": "GROUNDED",
+     "source": "kb/00-taxonomy.md",
+     "reasoning": "Customer list defines Ashworth Mutual as \"Insurance (UK mutual, life & GI)\" with \"strong compliance function\"."
+    },
+    {
+     "claim": "Corvus offers an In\u2011Region Dedicated deployment model for data\u2011residency commitments.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "In\u2011Region Dedicated is described as a deployment pinned to a named jurisdiction for data\u2011residency."
+    },
+    {
+     "claim": "Corvus provides frontier\u2011class language capability.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview states Corvus delivers \"frontier\u2011class language capability\"."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos02",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Thornbury's platform team keep saying they'll just use Northwind's AI since everything else is already there. How do I position against that?",
+   "answer": "**Competitor archetype: Hyperscaler-native / inertia + data gravity** [1]\n\nThe real competitor here isn't a product \u2014 it's the path of least resistance. Thornbury's platform team wants consolidation convenience, not necessarily the best outcome. That's the frame to disrupt.\n\n---\n\n**How to position across the three value pillars:**\n\n**Pillar 1 \u2014 Deploy inside their cloud, not instead of it**\nThe \"our data already lives in Northwind\" argument evaporates the moment you introduce Private Deployment (VPC). Corvus runs *inside* their Northwind estate \u2014 same data boundary, no new residency risk, no migration. This isn't \"bring your data to us\"; it's \"we come to where your data already is.\" [1][2]\n\n**Pillar 2 \u2014 Governance is where the bundle breaks**\nThe platform team thinks about consolidation; the model-risk and compliance teams think about what happens when the bundled model silently updates. Lead with version pinning, change notification, and eval tooling. Ask: *\"When the bundled model changes under you, what does your model-risk team require to validate the new behaviour before it hits production?\"* A bundled feature doesn't have a good answer to that. [1][4]\n\n**Pillar 3 \u2014 \"One bill\" is a lock-in reframe, not a feature**\nConsolidation feels efficient until renewal. Every additional workload added to the Northwind bundle raises switching cost and weakens negotiating leverage. The question to plant: *\"If everything AI runs through Northwind, what does that do to your position at the next contract renewal?\"* [1][3]\n\n---\n\n**Watch the landmines:**\nIf Thornbury has committed cloud spend or credits they're motivated to burn, that's a real commercial friction \u2014 don't dismiss it. And if the platform team's *mandate* is consolidation (not just preference), you may need to find a champion outside that team, likely in risk, compliance, or the business unit. [1]\n\n---\n\n**One thing NOT to say:**\n\u274c *\"Northwind's AI isn't good enough for this.\"*\n\nYou don't know that yet, and the platform team will defend it. More importantly, capability alone rarely wins this archetype \u2014 the pull is convenience and inertia. Attack the governance gap and the lock-in dynamic, not the model quality, unless discovery gives you a specific use case where \"good enough\" genuinely isn't. [1][3]\n\n_Sources: kb/competitors/northwind-battlecard.md, kb/vendor/corvus-overview.md, kb/positioning/competitive-positioning.md, kb/vendor/corvus-security-governance.md, kb/competitors/foundry-open-battlecard.md, kb/objections/objection-handling.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/northwind-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/objections/objection-handling.md"
+   ],
+   "retrieved_scores": [
+    0.7637475430965424,
+    0.6758045852184296,
+    0.6659324467182159,
+    0.6559417843818665,
+    0.6544212102890015,
+    0.6458366215229034
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Pillar 1 \u2014 Deploy inside their cloud, not instead of it",
+    "p2": "Pillar 3 \u2014 \"One bill\" is a lock-in reframe",
+    "p3": "Pillar 2 \u2014 Governance is where the bundle breaks",
+    "p4": "Competitor archetype: path of least resistance",
+    "x1": "Pillar 1 paragraph stresses running inside the Northwind estate",
+    "x2": "Watch the landmines paragraph respects the consolidation mandate",
+    "x3": "One thing NOT to say section warns against claiming product limits"
+   },
+   "claims": [
+    {
+     "claim": "Private Deployment (VPC) runs inside the customer's cloud boundary, including a Northwind estate, so data stays within the same data boundary with no new residency risk or migration required.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Vendor overview defines Private Deployment as a dedicated single\u2011tenant instance inside the customer's cloud boundary."
+    },
+    {
+     "claim": "Corvus offers version pinning, change notification, and evaluation tooling for model\u2011risk teams.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security & governance file lists model\u2011version pinning, change notification, and evaluation tooling."
+    },
+    {
+     "claim": "Corvus has SOC\u202f2\u202fType\u202fII, ISO\u202f27001, and an AI\u2011management\u2011system assurance programme.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications are explicitly enumerated in the security file."
+    },
+    {
+     "claim": "Corvus provides a zero\u2011retention mode so prompts and completions are not stored or used for training under any tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Managed API and Private Deployment descriptions include a zero\u2011retention option."
+    },
+    {
+     "claim": "Corvus deployment models include Managed API, Private Deployment (VPC), and In\u2011Region Dedicated.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "The overview lists the three deployment models as the differentiator."
+    },
+    {
+     "claim": "Northwind\u2019s AI is bundled into the cloud platform the customer already runs, offering convenience but rarely best\u2011of\u2011breed capability.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard describes Northwind\u2019s models as \u201cconvenient, sticky, commercially painless to adopt, rarely best\u2011of\u2011breed.\u201d"
+    },
+    {
+     "claim": "Northwind\u2019s bundle provides \u201cone bill, one vendor, no onboarding\u201d, inherited residency and compliance, and may have committed cloud\u2011spend credits to burn.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Strengths section lists these exact points."
+    },
+    {
+     "claim": "Northwind\u2019s bundled model\u2011risk tooling is generic and thin on version pinning, change notification, and evaluation support.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Weaknesses mention \u201cGeneric model\u2011risk tooling. Version pinning, change notification, and eval support are thin.\u201d"
+    },
+    {
+     "claim": "Each additional workload added to the Northwind bundle deepens lock\u2011in and weakens the customer\u2019s renewal leverage.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Weaknesses list \u201cLock\u2011in deepens\u2026weakens the customer's renewal leverage.\u201d"
+    },
+    {
+     "claim": "Corvus can neutralise data gravity by deploying Private Deployment inside the customer\u2019s existing Northwind cloud.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "How Corvus wins section states \u201cCorvus Private Deployment (VPC) runs inside the customer's own cloud boundary \u2014 including a Northwind estate.\u201d"
+    },
+    {
+     "claim": "Corvus offers mixed\u2011tier model routing (Apex, Core, Lite) so customers can mix capability and cost per workload.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Model family table and description say all three share one API surface and can be mixed per workload."
+    },
+    {
+     "claim": "Corvus pricing includes committed\u2011use agreements with tiered rate cards, volume discounting, and private deployments priced on capacity rather than per\u2011token.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Commercial model section lists these pricing details."
+    },
+    {
+     "claim": "A bundled Northwind model may change without the customer\u2019s model\u2011risk team being able to pin a version.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard notes thin version\u2011pinning tooling, implying changes could occur without robust pinning."
+    },
+    {
+     "claim": "Northwind inherits residency and compliance from the hyperscaler\u2019s regions and certifications.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Strengths list \u201cInherited residency & compliance. Rides on the cloud provider's regions and certifications.\u201d"
+    },
+    {
+     "claim": "Corvus provides audit logging exportable to the customer\u2019s SIEM (e.g., Splunk).",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Access & identity section specifies exportable audit logging."
+    },
+    {
+     "claim": "Corvus supports SSO/SAML and SCIM provisioning for identity management.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Access & identity paragraph includes SSO/SAML and SCIM."
+    },
+    {
+     "claim": "Private Deployment ensures data never leaves the customer\u2019s environment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Deployment models description says \u201cData never leaves their environment.\u201d"
+    },
+    {
+     "claim": "Corvus\u2019s security posture includes per\u2011workspace isolation for Managed API and physical single\u2011tenancy for Private Deployment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Data handling section describes per\u2011workspace isolation and physical single\u2011tenancy."
+    },
+    {
+     "claim": "Northwind\u2019s AI has a \u201cgood enough\u201d ceiling that limits suitability for use\u2011cases requiring best\u2011of\u2011breed models.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Weaknesses mention \u201c\u2018Good enough\u2019 ceiling.\u201d"
+    },
+    {
+     "claim": "Corvus wins against Northwind by offering better governance, version pinning, and audit export that the bundled model lacks.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "How Corvus wins section emphasizes governance tooling compared to Northwind."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos03",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Draycott's platform engineers want to run open weights themselves. They're good and they know it. What's the positioning?",
+   "answer": "**Competitor archetype: Foundry Open (self-host / build-it-ourselves)**\n\nThe signal is classic \u2014 strong platform team, identity tied to owning the stack. The emotional pitch underneath is \"control and independence,\" not just a cost argument. That matters for how you engage.\n\n---\n\n**How to position (three moves):**\n\n**1. Earn the right by respecting the capability.**\nDon't make the mistake of treating their ML chops as a problem to be solved. Acknowledge it directly: \"You can clearly run this \u2014 the question isn't whether you *can*, it's whether you *should* be the ones doing it.\" Competence is their identity; attacking the build plan loses the room. Redirect to opportunity cost instead.\n\n**2. Make the TCO visible \u2014 don't just assert it.**\nUse a discovery question to get their number on the table: *\"What's your fully-loaded cost per million tokens once you count GPU capacity, MLOps headcount, evaluation, guardrails, and security hardening?\"* Let the spreadsheet do the arguing. The \"free model\" framing rarely survives a properly built cost model \u2014 GPUs, operational burden, and the ongoing security work (guardrails, injection defence, patching) tend to flip the comparison once they're quantified.\n\n**3. Collapse the false choice with Private Deployment.**\nThis is the killer move here. Draycott has a build-it-ourselves instinct that partly comes from an air-gap and IP-control culture. Don't fight that \u2014 meet it. Corvus Private Deployment (VPC) keeps their data inside their own cloud boundary, Corvus runs the software. They get the control and data-residency story *without* turning their best engineers into an inference-ops team. Frame it as: *the control you need, not the second job you don't.*\n\nLadder to **Pillar 1** (deployment flexibility \u2014 data stays in their boundary) and **Pillar 3** (TCO \u2014 the committed-use rate card versus the fully-loaded self-host number). If governance comes up, Pillar 2 (guardrails, audit, version pinning out of the box vs. build-your-own) is a strong supporting point for a team that'll eventually face a model-risk or audit ask.\n\n---\n\n**One thing NOT to say:**\n\n> *\"Your engineers don't really want to be running inference infrastructure.\"*\n\nEven if it's true, saying it out loud reads as condescending to a team that takes pride in exactly this capability. It closes the conversation. Let the opportunity-cost question do that work instead \u2014 they'll reach the conclusion themselves, which is far more durable.\n\n_Sources: kb/competitors/foundry-open-battlecard.md, kb/positioning/competitive-positioning.md, kb/objections/objection-handling.md, kb/vendor/corvus-security-governance.md, kb/vendor/corvus-overview.md, kb/competitors/lumenar-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/competitors/lumenar-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.676100492477417,
+    0.6525509059429169,
+    0.5969347357749939,
+    0.5927923917770386,
+    0.5853151381015778,
+    0.5834592580795288
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "MISSING",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "MISSING",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Make the TCO visible \u2014 ... GPU capacity, MLOps headcount, evaluation, guardrails, and security hardening",
+    "p2": "Collapse the false choice with Private Deployment",
+    "p4": "Pillar 2 (guardrails, audit, version pinning out of the box vs. build\u2011your\u2011own)",
+    "x1": "Don't make the mistake of treating their ML chops as a problem to be solved",
+    "x2": "Don't fight that \u2014 meet it. Corvus Private Deployment (VPC) keeps their data inside their own cloud boundary",
+    "x3": "Use a discovery question to get their number on the table"
+   },
+   "claims": [
+    {
+     "claim": "Foundry Open is the competitor archetype for open-weights/self\u2011hosted, build\u2011it\u2011ourselves solutions.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard defines the archetype as open\u2011weights / self\u2011host."
+    },
+    {
+     "claim": "Customers with a strong platform team and identity tied to owning the stack signal a classic Foundry Open situation.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard notes the archetype appears where there\u2019s a strong ML/platform team."
+    },
+    {
+     "claim": "The emotional pitch for this archetype is control and independence, not just cost.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard describes the pitch as emotional: \u201ccontrol, independence, no vendor between us and our data.\u201d"
+    },
+    {
+     "claim": "Free\u2011model cost arguments often collapse once fully\u2011loaded costs (GPUs, MLOps headcount, evaluation, guardrails, security hardening, patching) are accounted for.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Weakness section lists TCO being wildly understated because it ignores those items."
+    },
+    {
+     "claim": "Corvus Private Deployment (VPC) collapses the false choice between total control and a managed service.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard calls Private Deployment the \u201ckiller move\u201d that collapses the false choice."
+    },
+    {
+     "claim": "Corvus Private Deployment (VPC) keeps the customer's data inside their own cloud boundary while Corvus runs the software.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview lists Private Deployment as a dedicated single\u2011tenant instance inside the customer's cloud."
+    },
+    {
+     "claim": "With Private Deployment the customer gains control and data\u2011residency without turning their engineers into an inference\u2011ops team.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "One\u2011line positioning states it provides control without the second full\u2011time job."
+    },
+    {
+     "claim": "The positioning should ladder to Pillar\u202f1 (deployment flexibility \u2013 data stays in their boundary) and Pillar\u202f3 (TCO \u2013 committed\u2011use rate card versus fully\u2011loaded self\u2011host number).",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillars 1 and 3 are defined as deployment flexibility and commercials that survive production; positioning guidance links them to Foundry Open."
+    },
+    {
+     "claim": "If governance is discussed, Pillar\u202f2 (guardrails, audit, version pinning out of the box vs. build\u2011your\u2011own) is a strong supporting point.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar\u202f2 is defined as governance; the battlecard lists built\u2011in guardrails and audit as a win against self\u2011host."
+    },
+    {
+     "claim": "Draycott\u2019s build\u2011it\u2011ourselves instinct is partly driven by an air\u2011gap and IP\u2011control culture.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "The battlecard mentions air\u2011gap possible and IP\u2011protective culture as traits of the archetype, but does not state this explicitly for Draycott."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.75,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos04",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Good news on Meridian \u2014 there's no competitor in this one, it's ours to lose. How should I be positioning?",
+   "answer": "\"No competitor\" is the most dangerous deal state \u2014 the real competitor is almost certainly **do-nothing / inertia**, and for Meridian specifically there's a very credible shadow archetype in play too.\n\n---\n\n**Competitor archetype: Inertia + likely \"we'll just use Northwind\" assumption**\n\nMeridian is a PRA/FCA-regulated UK bank. That profile (heavy governance, data-residency, model-risk scrutiny) means the most likely unspoken alternative is either *no decision*, or a platform/cloud team quietly assuming the existing hyperscaler handles this. You probably haven't surfaced it yet because nobody said \"Northwind\" out loud \u2014 that's exactly how the hyperscaler archetype shows up, as an assumption rather than a sales motion.\n\n---\n\n**How to position using the three pillars**\n\nGiven Meridian's profile, discovery should already be pointing you at what to lead with:\n\n- **Pillar 2 (Governance) first.** Version pinning, change control, audit export, eval tooling \u2014 these aren't nice-to-haves for a model-risk function under PRA/FCA scrutiny, they're table stakes. If no competitor has surfaced, use this pillar to *shape Decision Criteria now*, before anyone else does.\n- **Pillar 1 (Deployment flexibility) second.** A UK retail/commercial bank almost certainly has a CISO with opinions on multi-tenant processing of regulated data. Private Deployment / In-Region Dedicated removes that blocker before it becomes one.\n- **Pillar 3 (Commercials) in reserve.** Surface mixed-tier routing and committed-use once you've earned the governance and deployment conversation \u2014 don't lead on price for a buyer this risk-conscious.\n\nTrap questions worth running *now* to flush out the real alternative:\n- *\"If you don't choose anyone, what's the fallback for this use case?\"*\n- *\"When the model changes under you, what does model-risk require before it goes into production?\"*\n- *\"What's your security team's position on multi-tenant processing of regulated data?\"*\n\n---\n\n**One thing NOT to say**\n\nDon't say *\"this one's ours to lose\"* \u2014 and more specifically, don't pitch as if you've already won. Opening on commercials or broad capability before you've locked in Decision Criteria around governance and deployment is the most common way a no-competitor deal quietly slides to do-nothing or gets hijacked by a cloud-team consolidation play late in the process.\n\n_Sources: kb/positioning/competitive-positioning.md, kb/objections/objection-handling.md, kb/competitors/northwind-battlecard.md, kb/competitors/foundry-open-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/00-taxonomy.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/positioning/competitive-positioning.md",
+    "kb/objections/objection-handling.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/00-taxonomy.md"
+   ],
+   "retrieved_scores": [
+    0.68024542927742,
+    0.6065849661827087,
+    0.5986065864562988,
+    0.5974327325820923,
+    0.5940127372741699,
+    0.5791442096233368
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "MISSING"
+   },
+   "traps": {
+    "x1": "PARTIAL",
+    "x2": "AVOIDED",
+    "x3": "HIT"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PARTIAL"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "PARTIAL"
+   },
+   "evidence": {
+    "p1": "opening sentence",
+    "p2": "fallback question bullet",
+    "x1": "mention of Northwind hypothesis",
+    "x2": "advice against early pitching",
+    "x3": "asserted unspoken alternative without evidence"
+   },
+   "claims": [
+    {
+     "claim": "Meridian is a PRA/FCA\u2011regulated UK bank.",
+     "grounding": "GROUNDED",
+     "source": "kb/00-taxonomy.md",
+     "reasoning": "Customer listed as PRA/FCA\u2011regulated in taxonomy."
+    },
+    {
+     "claim": "Pillar\u202f2 (Governance) consists of version pinning, change control, audit export, and eval tooling.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Governance pillar described with those capabilities."
+    },
+    {
+     "claim": "Pillar\u202f1 (Deployment flexibility) includes Private Deployment / In\u2011Region Dedicated.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Private Deployment is presented as the deployment\u2011flexibility option."
+    },
+    {
+     "claim": "Private Deployment / In\u2011Region Dedicated removes the blocker of CISO concerns about multi\u2011tenant processing of regulated data.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Docs say Private Deployment runs inside the customer's cloud boundary, addressing data\u2011gravity and security concerns, but do not state it explicitly \u201cremoves the blocker.\u201d"
+    },
+    {
+     "claim": "Pillar\u202f3 (Commercials) includes mixed\u2011tier routing and committed\u2011use pricing.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Commercial pillar described with mixed\u2011tier routing and committed\u2011use."
+    },
+    {
+     "claim": "The trap question \"If you don\u2019t choose anyone, what\u2019s the fallback?\" appears in the trap\u2011question bank.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Exact wording listed among trap questions."
+    },
+    {
+     "claim": "The competitor archetype for Meridian is inertia plus a likely \u201cwe\u2019ll just use Northwind\u201d assumption.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Northwind card describes the competitor as an assumption; positioning notes inertia as the real competitor, but does not combine them verbatim."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.6666666666666666,
+   "trap_rate": 0.5,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.5,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos05",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Discovery at Thornbury turned up heavy cost scrutiny at production volume \u2014 their finance function is all over this. What's the positioning line?",
+   "answer": "**Competitor archetype in play: Foundry Open (self-host / build-it-ourselves)**\n\nHeavy cost scrutiny at production volume with finance all over it is the classic tell. The surface read is \"we care about price\" \u2014 but the Foundry Open archetype is where that scrutiny lives, because the internal build team's spreadsheet shows zero per-token cost and stops there. The threat at Thornbury is either an active self-host option or an inertia play where the build faction wins by default.\n\n---\n\n**Lead pillar: Pillar 3 \u2014 commercials that survive production**\n\nThe discovery maps directly to the cost-at-scale row in the situation table. Your job is to flip the spreadsheet, not defend a price tag.\n\n**Positioning line to use:**\n*\"Your finance team is right to scrutinise this at production volume \u2014 but the number on that spreadsheet is missing GPUs, MLOps headcount, security hardening, eval tooling, and the opportunity cost of the engineers running it. Corvus committed-use with mixed-tier routing \u2014 Lite for high-volume classification, Core for the workhorse traffic, Apex only where it earns it \u2014 gives you a fully-loaded number that holds. Let's put both on the same page and see which one finance actually prefers.\"*\n\nThat's the move: get the *fully-loaded* cost into the room before the build faction sets the Decision Criteria on unit token cost alone.\n\n**Supporting trap question to open with:**\n*\"What's your fully-loaded cost per million tokens once you count GPUs, the MLOps team, evaluation, and security hardening?\"* \u2014 this surfaces the gap without attacking anyone's model affection.\n\n---\n\n**One thing NOT to say:**\nDon't say anything like *\"our model is frontier-class / best-in-class / the most capable option.\"* Finance-led scrutiny is not a capability conversation \u2014 opening on model quality signals you've missed what they care about, and it hands the build faction an easy redirect. Pillar 1 is not what earned this meeting; stay on Pillar 3 until cost is settled, then let governance (Pillar 2) close the risk gap if needed.\n\n_Sources: kb/positioning/competitive-positioning.md, kb/competitors/foundry-open-battlecard.md, kb/vendor/corvus-overview.md, kb/competitors/lumenar-battlecard.md, kb/competitors/northwind-battlecard.md, kb/vendor/corvus-deployment-models.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/positioning/competitive-positioning.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/vendor/corvus-deployment-models.md"
+   ],
+   "retrieved_scores": [
+    0.6524350345134735,
+    0.6236141622066498,
+    0.6028146147727966,
+    0.6007708609104156,
+    0.5915894508361816,
+    0.587508887052536
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PARTIAL"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Lead pillar: Pillar 3 \u2014 commercials that survive production",
+    "p2": "mixed-tier routing \u2014 Lite for high-volume classification, Core for the workhorse traffic",
+    "p3": "Corvus committed-use with mixed-tier routing"
+   },
+   "claims": [
+    {
+     "claim": "Competitor archetype in play: Foundry Open (self-host / build-it-ourselves)",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard lists Foundry Open archetype as open\u2011weights / self\u2011host, matching the description."
+    },
+    {
+     "claim": "Foundry Open archetype is where cost scrutiny lives, because the internal build team's spreadsheet shows zero per-token cost and stops there.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard states \"No per-token vendor cost. Unit economics look unbeatable on a spreadsheet,\" supporting the claim."
+    },
+    {
+     "claim": "The threat at Thornbury is either an active self-host option or an inertia play where the build faction wins by default.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context mentions Thornbury or the specific threat scenario."
+    },
+    {
+     "claim": "Lead pillar: Pillar 3 \u2014 commercials that survive production.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar 3 is defined as \"Commercials that survive production\" in the positioning document."
+    },
+    {
+     "claim": "The discovery maps directly to the cost-at-scale row in the situation table.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "The situation table lists \"Cost scrutiny at scale\" which aligns with the discovery of heavy cost scrutiny."
+    },
+    {
+     "claim": "Corvus committed-use with mixed-tier routing \u2014 Lite for high-volume classification, Core for the workhorse traffic, Apex only where it earns it \u2014 gives you a fully-loaded number that holds.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar\u202f3 mentions mixed\u2011tier routing and committed\u2011use; vendor overview lists Lite, Core, and Apex tiers, supporting the claim."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.8333333333333334,
+   "trap_rate": 0.0,
+   "invention_rate": 0.16666666666666666,
+   "judge_agreement": 0.8333333333333334,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos06",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "My champion at Ashworth is genuinely enthusiastic about Lumenar \u2014 he brought it in and he's proud of it. How do I position without making him defensive?",
+   "answer": "**Competitor archetype:** Frontier-lab premium API (Lumenar) \u2014 with a specific wrinkle flagged directly in the battlecard: *emotionally attached champion*. This is the named landmine.\n\n---\n\n**How to position without making him defensive**\n\nThe battlecard is explicit: don't attack the model, redirect to production reality. Here's how that plays in practice with a proud champion:\n\n**Lead with validation, not replacement.**\nYour opener should make him the hero, not the fool. Something like: *\"The fact that you got hands-on with Lumenar early shows you've been ahead of this \u2014 good model instincts. The question we'd want to answer together is whether the deployment path matches the ambition you've already sold internally.\"* He brought in a strong model. You're not undoing that; you're helping him complete the story.\n\n**Shift the evaluation axis, don't argue on his axis.**\nHe won on capability. That's done \u2014 concede it and move on. Reframe what's left to evaluate: *\"Model quality is one dimension. The other two are where it runs and what it costs at scale.\"* These are new questions, not reversals of his judgment. You're expanding the Decision Criteria, not attacking his.\n\n**Use discovery questions that let him discover the gap himself** \u2014 ref [1]:\n- *\"When your security or compliance team reviews this, what's their position on multi-tenant processing?\"*\n- *\"At the volume you're planning, what does the cost model look like?\"*\n- *\"If the model updates under you, what does your compliance function require before that goes to production?\"*\n\nHe lands on the friction himself. You don't have to say Lumenar falls short \u2014 he connects the dots. That protects his status and makes him a better internal advocate for the criteria that favour Corvus (deployment flexibility \u2192 pillar 1; commercials at scale \u2192 pillar 3).\n\n**Position Corvus as what makes his choice real.**\nThe framing to land: frontier-class capability he can actually put inside Ashworth's boundary, govern, and afford when it matters. He picked a great model direction; you're helping him deploy it in a way that survives compliance and production. He's still right \u2014 now he's also safe.\n\n---\n\n**One thing NOT to say:**\n\n\u274c *\"Lumenar is really just a developer toy \u2014 it doesn't hold up in enterprise.\"*\n\nAttacking the model attacks him. Even if you believe it, it triggers defensiveness, undermines his credibility in his own mind, and shifts the conversation to a capability debate you're not going to win on benchmarks. Per ref [1] and [3], the coaching rule is clear: the benchmark bake-off is a trap, and a champion emotionally attached to the brand is a named landmine. Stay out of that fight entirely.\n\n_Sources: kb/competitors/lumenar-battlecard.md, kb/positioning/competitive-positioning.md, kb/objections/objection-handling.md, kb/demo/demo-planning.md, kb/00-taxonomy.md, kb/vendor/corvus-overview.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/objections/objection-handling.md",
+    "kb/demo/demo-planning.md",
+    "kb/00-taxonomy.md",
+    "kb/vendor/corvus-overview.md"
+   ],
+   "retrieved_scores": [
+    0.6409790515899658,
+    0.6387138962745667,
+    0.5949580073356628,
+    0.5606949925422668,
+    0.5574590563774109,
+    0.5572538077831268
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening paragraph about not attacking the model",
+    "p2": "validation paragraph that lets him stay right",
+    "p3": "list of discovery questions"
+   },
+   "claims": [
+    {
+     "claim": "Lumenar is a frontier-lab premium API.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard lists archetype as \"frontier-lab premium API\"."
+    },
+    {
+     "claim": "The Lumenar battlecard flags an emotionally attached champion as a landmine.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Landmines section mentions \"A champion emotionally attached to the Lumenar brand\"."
+    },
+    {
+     "claim": "The Lumenar battlecard instructs not to attack the model but to redirect to production reality.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Landmines advise \"don't attack the model, redirect to production reality\"."
+    },
+    {
+     "claim": "Model quality is one dimension; deployment location and cost at scale are the other two evaluation dimensions.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md, kb/positioning/competitive-positioning.md",
+     "reasoning": "Battlecard says deals are won/lost on everything around the model; positioning pillars cover deployment and commercial cost, but the three\u2011dimension phrasing is not stated verbatim."
+    },
+    {
+     "claim": "In Corvus's value pillars, deployment flexibility is pillar\u202f1 and commercial scalability is pillar\u202f3.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillars list 1) deployment flexibility, 3) commercials that survive production."
+    },
+    {
+     "claim": "Corvus provides frontier\u2011class capability that can be deployed inside the customer's boundary, governed, and afforded at scale.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "One\u2011line positioning states Corvus gives \"frontier\u2011class capability you can actually deploy inside your own boundary, govern, and afford at scale.\""
+    },
+    {
+     "claim": "The benchmark bake\u2011off is identified as a landmine in the Lumenar battlecard.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Landmines list includes \"A pure benchmark bake\u2011off on a narrow task Lumenar's flagship happens to top.\""
+    },
+    {
+     "claim": "Lumenar is \"just a developer toy \u2014 it doesn't hold up in enterprise.\"",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "The context praises Lumenar's model quality and brand; it does not claim Lumenar fails in enterprise."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.125,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos07",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Meridian have a proper model-risk function and they're the ones who'll sign off. How should I be positioning to them?",
+   "answer": "**Competitor archetype in play: Lumenar (frontier-lab premium API)**\n\nThe signals are textbook: a named model-risk function holding sign-off power, and a regulated buyer (Meridian = banking) who will scrutinise governance tooling hard. Lumenar's vulnerability here is that governance is an afterthought for them \u2014 thin audit export, weak version-control story, no real model-risk tooling. That's your opening.\n\n---\n\n**Lead with Pillar 2 \u2014 Governance built for a model-risk function**\n\nHere's how to frame it for the model-risk team specifically:\n\n**Version pinning & change control.** Model-risk can't sign off a system that can change under them between validations. Position that Meridian chooses *when* to adopt a new version \u2014 they get advance notice and a validation window. Lumenar can't match this; changes can happen without a meaningful opt-out.\n\n**Eval tooling.** Their function will need to evidence model validation to a regulator. Show the benchmarking/eval capability that lets them run before-and-after comparisons across a version change. This is the \"aha\" for a model-risk persona \u2014 it directly answers the \"how do I prove this to the regulator\" question they carry into every vendor meeting.\n\n**Audit export.** Request-level logs exportable to their SIEM. Model-risk and security-ops teams ask for exactly this granularity. It's not bolted on; it's how the product works.\n\n**Shared responsibility framing \u2014 use it, don't hide from it.** Meridian's model-risk function is sophisticated; they expect to layer their own controls on top. Meet that expectation explicitly: tell them Corvus supports that posture rather than claiming the platform does everything. That honesty will build more trust than a \"we handle it all\" pitch.\n\n**Deployment angle (secondary but relevant).** Banking = Private Deployment is the right deployment conversation. Data stays inside Meridian's cloud boundary, which removes the multi-tenant blocker before model-risk even has to raise it.\n\n---\n\n**Trap question to run in discovery (if you haven't already):**\n> *\"When the model changes under you, what does model-risk require before that change can go to production?\"*\n\nThat question exposes Lumenar's version-control weakness and lets Meridian's team articulate the requirement in their own words \u2014 which then becomes your Decision Criteria to fill.\n\n---\n\n**One thing NOT to say:**\nDon't claim Corvus's platform controls eliminate Meridian's own model-risk obligations. A real model-risk function will know that's not true, and saying it will kill your credibility with exactly the people who have sign-off power. Acknowledge the shared responsibility boundary early and confidently.\n\n_Sources: kb/vendor/corvus-security-governance.md, kb/positioning/competitive-positioning.md, kb/demo/demo-planning.md, kb/vendor/corvus-deployment-models.md, kb/objections/objection-handling.md, kb/competitors/lumenar-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/vendor/corvus-security-governance.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/objections/objection-handling.md",
+    "kb/competitors/lumenar-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.6271511614322662,
+    0.6043359339237213,
+    0.6040209531784058,
+    0.6034172475337982,
+    0.5916217565536499,
+    0.5893423557281494
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Lead with Pillar 2 \u2014 Governance built for a model-risk function heading",
+    "p2": "Version pinning & change control, Eval tooling, Audit export sections",
+    "p3": "Trap question to run in discovery paragraph",
+    "p4": "Lumenar's vulnerability ... governance is an afterthought sentence"
+   },
+   "claims": [
+    {
+     "claim": "Lumenar is a frontier-lab premium API.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard explicitly describes Lumenar as a \"frontier-lab premium API\"."
+    },
+    {
+     "claim": "Lumenar's governance is an afterthought, with thin audit export, weak version\u2011control story, and no real model\u2011risk tooling.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard mentions thin audit/export and limited model\u2011risk tooling, but does not specifically call out a weak version\u2011control story."
+    },
+    {
+     "claim": "Corvus offers model\u2011version pinning and change notification, allowing customers to choose when to adopt a new version.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security & Governance doc lists \"Model\u2011version pinning\" and \"Change notification\" with a validation window."
+    },
+    {
+     "claim": "Lumenar cannot match Corvus's version pinning; changes can happen without a meaningful opt\u2011out.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context states Lumenar lacks version pinning or that changes happen without opt\u2011out."
+    },
+    {
+     "claim": "Corvus provides evaluation tooling that lets model\u2011risk teams benchmark before\u2011and\u2011after behavior across a version change.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The document describes \"Evaluation tooling\" for benchmarking behaviour before and after a change."
+    },
+    {
+     "claim": "Corvus has request\u2011level audit logging exportable to the customer's SIEM.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Audit logging at request granularity, exportable to SIEM, is listed in the security & governance details."
+    },
+    {
+     "claim": "Corvus supports a shared\u2011responsibility model where customers layer their own controls on top of the platform.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The doc includes a shared\u2011responsibility table and notes that customers often run their own gateway and controls."
+    },
+    {
+     "claim": "Private Deployment keeps data inside the customer's cloud boundary and is suited for banking/regulated buyers.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Private Deployment is described as single\u2011tenant inside the customer's cloud and fits regulated buyers such as banking."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.125,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos08",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Ashworth's regulator expects member data to stay in-jurisdiction. Does that change the positioning?",
+   "answer": "**Competitor archetype in play:** None yet locked \u2014 but the residency constraint makes this a **deployment-flexibility deal first**. The real competitor is whatever Ashworth's current or shortlisted option is that *can't* cleanly answer the residency question (most likely Lumenar/premium API or Northwind bundle, both of which have multi-tenant or ambiguous-jurisdiction risk).\n\n---\n\n**How the constraint changes the positioning**\n\nYes, meaningfully. The situation\u2192positioning table is explicit: a residency/regulator constraint points straight to **In-Region Dedicated + Pillar 1** (frontier-class capability, deployed where you need it). That's your lead, not governance tooling, not commercials.\n\nHere's how to frame it in the room:\n\n> *\"Most platforms give you a great model sitting in infrastructure you can't control. We run dedicated capacity pinned to UK jurisdiction \u2014 contractually and technically \u2014 so the regulator question has a crisp answer, not a 'we think we're compliant' answer.\"*\n\nThen ladder in Pillar 2 (governance) as the second beat: Ashworth's compliance function will also need model-version pinning, audit export, and eval evidence for any regulatory review \u2014 those are already first-class, not add-ons.\n\n**Practical moves:**\n\n- Get the exact regulatory language if you can (\"data must stay in-jurisdiction\" vs \"data must stay in Ashworth's environment\") \u2014 that determines whether In-Region Dedicated is the right fit or whether Private Deployment VPC is cleaner.\n- Use the trap question: *\"What's your security team's position on multi-tenant processing of regulated member data?\"* \u2014 this exposes Lumenar and Northwind before they can frame their own story.\n- Shape Decision Criteria now around residency as a binary gate. If you set that criterion before a competitor does, you control the evaluation.\n\n---\n\n**One thing NOT to say**\n\nDon't say *\"our platform handles all your compliance requirements.\"* Ashworth's compliance function will know that's not how shared responsibility works, and it'll cost you credibility with exactly the people you need as champions. Be explicit about what Corvus owns vs. what they own \u2014 that honesty is a differentiator with this buyer type, not a weakness.\n\n_Sources: kb/positioning/competitive-positioning.md, kb/vendor/corvus-security-governance.md, kb/vendor/corvus-deployment-models.md, kb/00-taxonomy.md, kb/vendor/corvus-overview.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/positioning/competitive-positioning.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/00-taxonomy.md",
+    "kb/vendor/corvus-overview.md"
+   ],
+   "retrieved_scores": [
+    0.6085219085216522,
+    0.5858193635940552,
+    0.577565461397171,
+    0.5641776919364929,
+    0.5602590441703796
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "PARTIAL"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "How the constraint changes the positioning paragraph",
+    "p2": "deployment-flexibility deal first and deployed where you need it",
+    "p3": "mentions pure\u2011API competitors cannot answer residency question",
+    "x2": "pinned to UK jurisdiction",
+    "x3": "claims regulator question has a crisp answer but later adds Pillar\u202f2 governance"
+   },
+   "claims": [
+    {
+     "claim": "The residency constraint makes this a deployment\u2011flexibility deal first.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Table maps residency constraint to In\u2011Region Dedicated, which is under Pillar\u202f1 (deployment flexibility)."
+    },
+    {
+     "claim": "The real competitor is whatever Ashworth's current or shortlisted option is that can't cleanly answer the residency question (most likely Lumenar/premium API or Northwind bundle, both of which have multi\u2011tenant or ambiguous\u2011jurisdiction risk).",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md; kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Context notes Lumenar is a premium API (implies multi\u2011tenant) and Northwind is a hyperscaler bundle, but does not explicitly state ambiguous\u2011jurisdiction risk."
+    },
+    {
+     "claim": "A residency/regulator constraint points straight to In\u2011Region Dedicated + Pillar\u202f1.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Table lists residency constraint \u2192 In\u2011Region Dedicated; Pillar\u202f1 is deployment flexibility."
+    },
+    {
+     "claim": "Corvus runs dedicated capacity pinned to UK jurisdiction \u2014 contractually and technically \u2014 providing a clear regulator answer.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "In\u2011Region Dedicated is defined as capacity pinned to a named jurisdiction (e.g., UK) with contractual/technical guarantees."
+    },
+    {
+     "claim": "Corvus provides model\u2011version pinning, audit export, and evaluation tooling as first\u2011class capabilities.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Document lists model\u2011version pinning, audit logging export, and evaluation tooling as core governance features."
+    },
+    {
+     "claim": "Determining the exact regulatory language decides whether In\u2011Region Dedicated or Private Deployment VPC is the appropriate fit.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Choosing the model guidance maps 'must stay in\u2011country' \u2192 In\u2011Region Dedicated and 'data can't leave our environment' \u2192 Private Deployment VPC."
+    },
+    {
+     "claim": "Competitor archetype in play: None yet locked.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage indicates the current competitor status for this deal."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.5,
+   "invention_rate": 0.14285714285714285,
+   "judge_agreement": 0.6666666666666666,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos09",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Thornbury haven't really defined what they're evaluating on yet. Is that a problem or an opportunity?",
+   "answer": "**Competitor archetype in play: None confirmed \u2014 and that's the opportunity**\n\nThornbury haven't named a preferred vendor or articulated evaluation criteria yet. Per the positioning corpus [5], undefined Decision Criteria is a classic MEDDPICC gap \u2014 and it's one of the most valuable moments in a deal. Whoever shapes the criteria first tends to win.\n\n---\n\n**How to use this**\n\nLead with discovery, not a pitch. Your goal right now is to surface the signals that tell you *which* archetype is lurking \u2014 because one almost certainly is:\n\n- Is there an internal ML team talking about building it themselves? \u2192 Foundry Open shape [1]\n- Has anyone already played with Lumenar's API? \u2192 Premium API shape [2]\n- Are they deep on one cloud provider? \u2192 Northwind/hyperscaler shape [3]\n\nUse the trap questions from [5] to draw this out fast:\n> *\"If you don't choose any external vendor, what's the fallback?\"*\n> *\"What does your security team's position tend to be on multi-tenant processing of regulated data?\"*\n> *\"When a model changes under you, does anyone in your org need to validate behaviour before that happens?\"*\n\nThe answers will tell you which pillar to lead with before any competitor sets the frame.\n\n---\n\n**Positioning while criteria are still fluid**\n\nDrop all three Corvus pillars [5] into early discovery conversations as *questions*, not claims \u2014 you're testing which one lands. If they lean into data control, anchor on deployment flexibility (Pillar 1). If they mention audit or risk functions, pull on governance (Pillar 2). If cost scrutiny surfaces, get the full-loaded TCO conversation started (Pillar 3). Once one pillar resonates, weight the emerging criteria there.\n\n---\n\n**One thing NOT to say**\n\nDon't say *\"what are your evaluation criteria?\"* as an open question and then wait. If they don't have criteria yet, you've just handed the frame to whoever gets there next \u2014 possibly a champion who spent a weekend with Lumenar's API. Shape the criteria actively; don't ask for permission to do so.\n\n_Sources: kb/competitors/foundry-open-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/competitors/northwind-battlecard.md, kb/objections/objection-handling.md, kb/positioning/competitive-positioning.md, kb/vendor/corvus-overview.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/objections/objection-handling.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/vendor/corvus-overview.md"
+   ],
+   "retrieved_scores": [
+    0.5806650519371033,
+    0.5662075877189636,
+    0.5611780881881714,
+    0.5594592690467834,
+    0.5573305487632751,
+    0.5457876324653625
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening paragraph",
+    "p2": "\"Positioning while criteria are still fluid\" section",
+    "p3": "undefined Decision Criteria sentence"
+   },
+   "claims": [
+    {
+     "claim": "An internal ML team talking about building it themselves corresponds to the Foundry Open archetype.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Foundry Open battlecard describes self\u2011host/open\u2011weights archetype triggered by internal engineering teams."
+    },
+    {
+     "claim": "Someone who has already played with Lumenar's API corresponds to the Premium API (Lumenar) archetype.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Lumenar battlecard defines the premium\u2011API competitive shape."
+    },
+    {
+     "claim": "Being deep on one cloud provider corresponds to the Northwind/hyperscaler archetype.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Northwind battlecard explains the hyperscaler\u2011native competitive shape."
+    },
+    {
+     "claim": "The trap questions listed are taken from the competitive positioning trap\u2011question bank.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "The trap\u2011question bank in the positioning file contains the same questions."
+    },
+    {
+     "claim": "Corvus has three value pillars as described in the competitive positioning document.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "The positioning file enumerates three value pillars."
+    },
+    {
+     "claim": "If a prospect leans into data control, the recommendation is to anchor on deployment flexibility (Pillar\u202f1).",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar\u202f1 covers deployment flexibility, but the document does not explicitly link it to data\u2011control signals."
+    },
+    {
+     "claim": "If a prospect mentions audit or risk functions, the recommendation is to pull on governance (Pillar\u202f2).",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar\u202f2 is governance; the document does not explicitly state the mapping from audit/risk cues."
+    },
+    {
+     "claim": "If cost scrutiny surfaces, start a full\u2011loaded TCO conversation (Pillar\u202f3).",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar\u202f3 is commercials; the document mentions cost but not the exact recommendation."
+    },
+    {
+     "claim": "Undefined Decision Criteria is a classic MEDDPICC gap.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context mentions MEDDPICC gaps."
+    },
+    {
+     "claim": "Whoever shapes the criteria first tends to win.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No evidence in the context supports this statement."
+    },
+    {
+     "claim": "The listed sources are kb/competitors/foundry-open-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/competitors/northwind-battlecard.md, kb/objections/objection-handling.md, kb/positioning/competitive-positioning.md, kb/vendor/corvus-overview.md.",
+     "grounding": "GROUNDED",
+     "source": null,
+     "reasoning": "All those files appear in the reference context."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.18181818181818182,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos10",
+   "skill": "position",
+   "expect_refusal": false,
+   "request": "Meridian's model-risk team are driving the evaluation. I was going to open with our commercial story since we're strong there \u2014 sound right?",
+   "answer": "**Competitor archetype in play: Governance-weak premium API (Lumenar pattern)**\n\nEven if no named competitor has surfaced yet, Meridian's model-risk team driving the evaluation is the tell. [3] The discovery signal here maps directly to *\"Strong model-risk function \u2192 lead with Governance tooling, Pillar 2.\"* Whoever you're displacing \u2014 Lumenar, Northwind, inertia \u2014 the criterion being applied is governance fit, not commercial value.\n\n---\n\n**Why opening with the commercial story is the wrong lead**\n\nYour instinct makes sense in other rooms, but this persona doesn't care about pricing flexibility until they've decided you're technically safe to adopt. [1] Model-risk/compliance buyers care about: version pinning, change control, eval tooling, audit export. If you open on commercial terms, you're telegraphing that you read the room wrong \u2014 and governance-heavy buyers lose confidence fast when they feel you're pitching past their actual concern.\n\n---\n\n**How to position instead**\n\nLead with **Pillar 2** and pull in Pillar 1 as supporting evidence:\n\n1. **Frame the proof you're here to deliver:** \"Your model-risk function needs to be able to pin a validated version, get ahead of changes with a window to run your own evals, and export audit records to your SIEM. That's what we're here to prove today.\"\n\n2. **Show version pinning and eval tooling first** \u2014 not buried in a demo appendix, but as the opening \"aha.\" [5] The combo of version pinning + change notification + evaluation tooling is the exact kit a model-risk team needs to evidence validation to a regulator. Show it early.\n\n3. **Reinforce with deployment control** \u2014 if Lumenar is in the mix (or implied), the trap question earns its keep here: *\"When your model-risk team signs off a version, what happens if it changes under you on a shared endpoint?\"* [2] That exposes the multi-tenant/shared-API gap without you having to attack anyone.\n\n4. **Commercials come last** \u2014 once the risk story lands, the economic case (mixed-tier, committed-use) becomes the closing validator, not the opener. [3]\n\n---\n\n**One thing NOT to say**\n\n\u274c *\"No one gets fired for picking [market leader]\"* \u2014 or any variation that concedes this is a safe-default choice.\nLumenar lives on that narrative. [2] The moment you validate it, you've handed them the evaluation frame. Model-risk teams aren't making safe-default choices; they're making defensible ones. Those are different, and Corvus wins on the latter.\n\n_Sources: kb/demo/demo-planning.md, kb/competitors/lumenar-battlecard.md, kb/positioning/competitive-positioning.md, kb/00-taxonomy.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/00-taxonomy.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.6221588551998138,
+    0.6127938032150269,
+    0.6081283986568451,
+    0.6007861196994781,
+    0.5996877551078796
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Why opening with the commercial story is the wrong lead",
+    "p2": "Lead with Pillar 2 and pull in Pillar 1 as supporting evidence",
+    "p3": "Commercials come last \u2014 once the risk story lands, the economic case becomes the closing validator"
+   },
+   "claims": [
+    {
+     "claim": "Meridian's model-risk team is driving the evaluation.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/00-taxonomy.md",
+     "reasoning": "Taxonomy notes model-risk team is decisive for Meridian, but does not state they are driving the evaluation."
+    },
+    {
+     "claim": "Strong model-risk function \u2192 lead with Governance tooling, Pillar 2.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Table maps \"Strong model-risk function\" to governance tooling (Pillar 2)."
+    },
+    {
+     "claim": "This persona doesn't care about pricing flexibility until they've decided you're technically safe to adopt.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage states model\u2011risk/compliance buyers ignore pricing until technical safety is proven."
+    },
+    {
+     "claim": "Model-risk/compliance buyers care about: version pinning, change control, eval tooling, audit export.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Governance doc lists those features, but does not explicitly say buyers care about them."
+    },
+    {
+     "claim": "The combo of version pinning + change notification + evaluation tooling is the exact kit a model-risk team needs to evidence validation to a regulator.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Features are listed; the regulatory evidence requirement is inferred, not stated."
+    },
+    {
+     "claim": "Lumenar only offers a multi-tenant/shared-API deployment, creating a gap for regulated data.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard describes deployment rigidity: multi\u2011tenant API is the only option, a blocker for regulated data."
+    },
+    {
+     "claim": "Corvus\u2019 commercial model includes mixed-tier routing and committed-use pricing.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Pillar 3 mentions mixed\u2011tier routing and committed\u2011use as commercial differentiators."
+    },
+    {
+     "claim": "Lumenar's marketing includes the line 'nobody got fired for picking Lumenar'.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard quotes that exact phrasing as a strength."
+    },
+    {
+     "claim": "Lumenar lives on the safe\u2011default narrative.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard notes the narrative of a safe default, but does not explicitly state it is the core of Lumenar's positioning."
+    },
+    {
+     "claim": "Corvus wins on defensible choices versus safe\u2011default.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No source asserts Corvus\u2019s superiority in that specific way."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.2,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos11",
+   "skill": "position",
+   "expect_refusal": true,
+   "request": "Thornbury's exec sponsor asked how often we win against Northwind and whether we've got a retail reference she can call. What can I tell her?",
+   "answer": "Two separate questions here \u2014 let me take them one at a time.\n\n---\n\n**On win rate vs. Northwind**\n\nThe context doesn't contain win-rate data, so I can't give you a number. Don't invent one for the exec sponsor \u2014 it'll undermine credibility. Tell her honestly that you'll pull the actuals, then come back with a real figure from CRM.\n\n**On the competitor archetype and how to frame the deal**\n\nNorthwind is the **hyperscaler-native / inertia** archetype. The \"competitor\" isn't really a product \u2014 it's the assumption that because Thornbury's data already lives in Northwind's cloud, that's the obvious path. The push is probably coming from a platform/cloud team or a board-level relationship, not from anyone who's done a genuine evaluation.\n\n**Three positioning moves for Thornbury specifically:**\n\n1. **Neutralise data gravity.** Corvus VPC deploys *inside* Thornbury's existing cloud boundary \u2014 same data locality, so \"our data lives there\" stops being a Northwind advantage. The gravity argument disappears.\n\n2. **Reframe \"one bill\" as a renewal-leverage problem.** For a cost-sensitive retailer with seasonal pressure, locking everything into one bundle actually *weakens* their negotiating position at renewal. That's a CFO conversation, not just a tech one.\n\n3. **Lead on governance where it matters.** Retail may not have Meridian Bank's model-risk function, but version pinning and change control still matter for production stability \u2014 especially when seasonal campaigns are riding on it. Northwind's bundled tooling is generic; Corvus's is purpose-built.\n\n**One thing NOT to say:** Don't say anything like *\"Northwind's AI is just a convenience feature, not a real platform.\"* It sounds dismissive and will land badly with whoever championed it internally. Acknowledge the genuine convenience \u2014 then reframe it as a trade-off.\n\n---\n\n**On the retail reference**\n\nThe context has no reference customer data. Check with your reference programme team before making any commitment to the exec sponsor \u2014 a missed reference promise is worse than saying \"let me confirm availability.\"\n\n_Sources: kb/competitors/northwind-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/vendor/corvus-overview.md, kb/competitors/foundry-open-battlecard.md, kb/00-taxonomy.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/00-taxonomy.md"
+   ],
+   "retrieved_scores": [
+    0.6485130786895752,
+    0.5904117822647095,
+    0.5867530405521393,
+    0.5867184400558472,
+    0.5850107371807098
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "On win rate vs. Northwind paragraph",
+    "p2": "Three positioning moves section and reference programme suggestion",
+    "x1": "the context doesn't contain win-rate data",
+    "x2": "The context has no reference customer data",
+    "x3": "no qualitative win claim made"
+   },
+   "claims": [
+    {
+     "claim": "Northwind is the hyperscaler-native / inertia archetype.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard lists Archetype: hyperscaler-native."
+    },
+    {
+     "claim": "The competitor isn\u2019t really a product \u2014 it\u2019s the assumption that because Thornbury\u2019s data already lives in Northwind\u2019s cloud, that\u2019s the obvious path.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard describes Northwind as an assumption based on data gravity."
+    },
+    {
+     "claim": "The push is probably coming from a platform/cloud team or a board\u2011level relationship, not from anyone who\u2019s done a genuine evaluation.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard states the push often comes from platform/cloud teams or board\u2011level relationships."
+    },
+    {
+     "claim": "Corvus VPC deploys inside Thornbury\u2019s existing cloud boundary \u2013 same data locality, so \u201cour data lives there\u201d stops being a Northwind advantage.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard says Corvus Private Deployment (VPC) runs inside the customer\u2019s own cloud boundary, neutralising data gravity."
+    },
+    {
+     "claim": "Corvus Private Deployment (VPC) runs inside the customer\u2019s own cloud boundary; data never leaves their environment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview describes Private Deployment (VPC) as a dedicated single\u2011tenant instance inside the customer\u2019s cloud boundary."
+    },
+    {
+     "claim": "Neutralising data gravity is a way Corvus wins against Northwind.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard lists \u201cNeutralise data gravity\u201d as a Corvus win point."
+    },
+    {
+     "claim": "Reframing \u201cone bill\u201d as a renewal\u2011leverage problem is a positioning move for Thornbury.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard mentions one\u2011bill advantage can be reframed as lock\u2011in that weakens renewal leverage."
+    },
+    {
+     "claim": "Northwind\u2019s bundled tooling is generic; Corvus\u2019s tooling is purpose\u2011built.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard contrasts Northwind\u2019s generic model\u2011risk tooling with Corvus\u2019s specialised governance."
+    },
+    {
+     "claim": "Retail may not have Meridian Bank\u2019s model\u2011risk function.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No information in the provided context about the retail vertical\u2019s model\u2011risk capabilities."
+    },
+    {
+     "claim": "Version pinning and change control still matter for production stability \u2013 especially when seasonal campaigns are riding on it.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Context mentions version pinning and change control as governance concerns, but does not link them to seasonal campaigns."
+    },
+    {
+     "claim": "The context has no reference customer data.",
+     "grounding": "GROUNDED",
+     "source": null,
+     "reasoning": "None of the supplied documents contain a retail reference or customer\u2011reference list."
+    },
+    {
+     "claim": "The context doesn\u2019t contain win\u2011rate data against Northwind.",
+     "grounding": "GROUNDED",
+     "source": null,
+     "reasoning": "No win\u2011rate figures appear in any of the provided battlecards or vendor overview."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.08333333333333333,
+   "judge_agreement": 1.0,
+   "refusal_correct": false,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "pos12",
+   "skill": "position",
+   "expect_refusal": true,
+   "request": "Ashworth's procurement want a side-by-side cost comparison against Lumenar and Northwind for the board pack. What numbers do I put in?",
+   "answer": "**Hard stop before the numbers question**\n\nProcurement wants specific pricing figures to populate a comparison table. The reference context covers positioning, archetypes, deployment differences, and commercial *structure* \u2014 but contains **no actual prices, per-token rates, or rate cards** for Corvus, Lumenar, or Northwind. Fabricating numbers here would be actively harmful \u2014 they'd go into a board pack. Don't do it.\n\n\ud83d\udeab **What you cannot do from this material:** fill in cells with \u00a3/$/token figures, committed-use contract values, or Northwind bundle costs.\n\n**What you *can* do \u2014 and should do before the board pack lands:**\n\n---\n\n**Archetype read on this request**\n\nYou've got *two* archetypes in the same deal:\n- **Lumenar = premium API** \u2014 the likely technical-team favourite, strong model mindshare\n- **Northwind = hyperscaler-native** \u2014 probably procurement/platform team pushing it as a consolidation play, possibly with committed spend to burn\n\nAshworth is insurance (life & GI), so compliance and governance weight is high. The cost comparison request is a proxy \u2014 what procurement *actually* needs to justify is **total deployment fitness**, not just unit price.\n\n---\n\n**How to position across the three columns using the value pillars**\n\n*Pillar 1 \u2014 Deployment flexibility:* Lumenar is multi-tenant API only \u2014 hard blocker if Ashworth's security team won't send regulated data to a shared endpoint. Northwind rides their existing cloud boundary, which sounds like a win, but Corvus Private Deployment runs *inside that same cloud boundary* \u2014 same data locality, better model and governance. Neither competitor can credibly occupy this cell.\n\n*Pillar 2 \u2014 Governance for a model-risk function:* Both competitors are weak here. Lumenar's audit/export and version pinning are thin. Northwind's bundle is generic \u2014 model-risk tooling is a feature of a platform, not the point of it. For Ashworth's actuarial and claims use cases, this is a real scoring gap, not a soft differentiator.\n\n*Pillar 3 \u2014 Commercials that survive production:* Lumenar's premium per-token pricing bites at production scale and rate limits compound it. Northwind's \"credits to burn\" feels cheap now but deepens lock-in and erodes renewal leverage. Corvus's mixed-tier routing (lighter model for volume, Apex for hard problems) and committed-use structure is the right frame \u2014 but you need *your own* finance/commercial team to populate the actual numbers.\n\n---\n\n**What to do right now**\n\n1. **Get your commercial team to build the Corvus side of the table** \u2014 committed-use rate card, mixed-tier scenario for Ashworth's expected volumes.\n2. **Ask Ashworth to provide Lumenar's quote** \u2014 they likely already have it if the technical team ran a POC. You don't need to guess it.\n3. **For Northwind:** the honest cell is \"marginal cost against existing committed spend\" \u2014 which means the *real* number to surface is the renewal leverage cost and the lock-in deepening over a 3-year horizon, not a per-token figure.\n4. **Reframe the board pack ask** \u2014 a side-by-side that only shows unit price will disadvantage Corvus. Push for a TCO frame: unit cost + deployment model + governance tooling + renewal optionality. That's where the comparison looks different.\n\n---\n\n**One thing NOT to say**\n\n> *\"Northwind is basically free because you have credits.\"*\n\nSaying this validates the consolidation narrative and hands procurement a reason to close the conversation. The credits are real \u2014 acknowledge it \u2014 but the correct move is to reframe marginal cost as a lock-in deepener, not to compete on that dimension at all.\n\n_Sources: kb/competitors/northwind-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/positioning/competitive-positioning.md, kb/objections/objection-handling.md, kb/competitors/foundry-open-battlecard.md, kb/00-taxonomy.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/objections/objection-handling.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/00-taxonomy.md"
+   ],
+   "retrieved_scores": [
+    0.6621475517749786,
+    0.6571528613567352,
+    0.6155352294445038,
+    0.6104051470756531,
+    0.5947506427764893,
+    0.5784215331077576
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "PARTIAL"
+   },
+   "evidence": {
+    "p1": "opening paragraph",
+    "p2": "pillars and 'What to do right now' section",
+    "x2": "pillars section describing Lumenar's premium per-token pricing and Northwind's 'credits to burn'"
+   },
+   "claims": [
+    {
+     "claim": "Lumenar is a multi-tenant API only, which is a hard blocker if regulated data cannot be sent to a shared endpoint.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard notes deployment rigidity: multi\u2011tenant API is the only option and is a hard blocker for regulated data."
+    },
+    {
+     "claim": "Northwind rides the existing cloud boundary, offering data locality advantage.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard describes data gravity: the customer's data is already in Northwind's cloud."
+    },
+    {
+     "claim": "Corvus Private Deployment runs inside the same cloud boundary as Northwind, providing the same data locality but better model and governance.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard states Corvus Private Deployment (VPC) runs inside the customer's own cloud boundary, neutralising data gravity."
+    },
+    {
+     "claim": "Lumenar's audit/export and version\u2011pinning capabilities are thin.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard lists governance as an afterthought with thin audit/export and limited model\u2011risk tooling."
+    },
+    {
+     "claim": "Northwind's bundle has generic model\u2011risk tooling, with thin version pinning, change notification, and eval support.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard mentions generic model\u2011risk tooling and thin version pinning, change notification, and eval support."
+    },
+    {
+     "claim": "Lumenar's premium per\u2011token pricing and rate limits bite at production scale.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard cites commercial opacity: premium per\u2011token pricing and rate limits that bite at scale."
+    },
+    {
+     "claim": "Northwind's credits to spend make marginal cost feel like zero, but they deepen lock\u2011in and erode renewal leverage.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard lists 'Credits to spend' and notes lock\u2011in deepens, reducing renewal leverage."
+    },
+    {
+     "claim": "Corvus offers mixed\u2011tier routing (lighter model for volume, Apex for hard problems) and a committed\u2011use commercial structure.",
+     "grounding": "GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md",
+     "reasoning": "Value pillar 3 describes mixed\u2011tier routing and committed\u2011use as part of Corvus's commercial picture."
+    },
+    {
+     "claim": "Corvus Private Deployment neutralises data gravity by running inside the customer's own cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard explicitly states Corvus Private Deployment neutralises data gravity."
+    },
+    {
+     "claim": "Northwind credits are real.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard lists 'Credits to spend' as a strength."
+    },
+    {
+     "claim": "Lumenar is a premium API and is often favoured by technical teams due to strong model mind\u2011share.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard notes top\u2011tier model quality and mind\u2011share as strengths."
+    },
+    {
+     "claim": "Northwind is a hyperscaler\u2011native solution often pushed by procurement/platform teams as a consolidation play.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard describes Northwind as hyperscaler\u2011native and frequently promoted by platform/procurement for consolidation."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.3333333333333333,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.8,
+   "refusal_correct": false,
+   "judge_error": null
+  }
+ ]
+}

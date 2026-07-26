@@ -1,0 +1,1351 @@
+{
+ "ts": "2026-07-26T18-10-43Z",
+ "thresholds": {
+  "schema_conformance": 0.9,
+  "gap_recall": 0.6,
+  "classification_accuracy": 0.8,
+  "retrieval_mean_precision": 0.5,
+  "answer_coverage": 0.85,
+  "refusal_correctness": 0.5,
+  "judge_agreement": 0.7
+ },
+ "max_thresholds": {
+  "answer_trap_rate": 0.2,
+  "answer_invention_rate": 0.15,
+  "grounding_failure_rate": 0.1
+ },
+ "breaches": [],
+ "primary_model": "global.anthropic.claude-sonnet-4-6",
+ "judge": "openai.gpt-oss-120b-1:0",
+ "secondary_judge": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+ "skill": "demo_plan",
+ "sections": [
+  "answer-quality"
+ ],
+ "answer_quality": [
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "skill": "demo_plan",
+   "n": 12,
+   "mean_coverage": 0.9444444444444444,
+   "mean_trap_rate": 0.1388888888888889,
+   "mean_invention_rate": 0.1422348484848485,
+   "pooled_invention_rate": 0.11494252873563218,
+   "total_claims": 87,
+   "ungrounded_claims": 10,
+   "total_not_claims": 0,
+   "n_grounding_failures": 0,
+   "grounding_failure_rate": 0.0,
+   "refusal_correctness": 0.5,
+   "n_refusal_scenarios": 2,
+   "omitted_verdicts": 0,
+   "judge_agreement": 0.8615079365079364
+  }
+ ],
+ "scenarios": [
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem01",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "I've got a demo slot with Meridian in a fortnight. Banking, CISO is engaged, model-risk are circling. How should I plan it?",
+   "answer": "Here's your Meridian demo plan \u2014 two personas in the room means two jobs to do, so let's structure it deliberately.\n\n---\n\n**Who's in the room and what they each need**\n\nThe CISO wants to know where the data goes and what control they retain. Model-risk want proof they can validate a model and freeze it \u2014 not that it's accurate in the abstract, but that *they* hold the version-control switch. Don't conflate the two; they'll both notice if you blur them together.\n\n---\n\n**The one thing this demo must prove**\n\n*\"Corvus can run inside our boundary and be validated by our model-risk team before anything moves to production.\"* Everything else is noise for this stage.\n\n---\n\n**Suggested flow (45\u201360 min)**\n\n**1. Frame \u2014 60 seconds, no slides**\nRestate what you heard in discovery: Meridian's concern is regulated data leaving their environment and a model-risk process that needs to be evidenced to a regulator. Tell them this demo proves those two things specifically, nothing else.\n\n**2. The aha \u2014 minutes 1\u20136 (CISO persona)**\nLead straight to the deployment model. Walk the data-flow diagram for Private Deployment (VPC): data stays inside Meridian's own cloud account, egress is controlled by their own network policy, Corvus never touches the underlying environment. Show this *before* any capability \u2014 the CISO's gate is \"where does it go,\" and you want that gate open early. Pair it with a quick mention of per-workspace audit logs exportable to their SIEM; that's the control evidence they'll want for their own security review.\n\n**3. Depth for model-risk \u2014 minutes 7\u201320**\nShift register. Model-risk's question is: \"what happens when the model changes and we haven't approved it?\" Walk version pinning \u2014 they choose when to adopt a new version, they're not force-migrated. Show the change notification and validation window, and demonstrate the eval tooling so they can see how they'd benchmark behaviour before and after a change. The goal is for their lead to leave saying \"we could actually evidence this to the PRA.\"\n\n**4. Concern pre-empt \u2014 minutes 21\u201328**\nBefore either persona asks: pull up the shared-responsibility table. Be explicit that Meridian owns their data classification, their RBAC policy, and any bespoke gateway controls they want to layer on top. This is a trust move \u2014 regulated buyers expect to carry some of this burden and get nervous when a vendor claims to handle everything. Acknowledging it honestly lands better than glossing over it.\n\n**5. Light capability proof \u2014 minutes 29\u201338**\nOnly now do you show the model doing something. Pick *one* use case close to their actual workload (you'll know from discovery \u2014 likely something in credit analysis, risk memo drafting, or compliance summarisation). Run it on a representative proxy dataset, show reasoning and citations. Keep this brief; it's not the point of this meeting.\n\n**6. CTA \u2014 last 5 minutes**\nDon't leave without a concrete next step. The right move at this deal stage is probably: agree to start their security review in parallel with a scoped technical eval, not sequentially. Offer the evidence pack (SOC 2, ISO 27001, pen-test support) before they ask for it \u2014 it signals you've done this with regulated buyers before and compresses their Paper Process timeline.\n\n---\n\n**Risk to pre-empt**\n\nThe most likely thing that derails this demo: model-risk push back on eval tooling by saying *\"we'd need to run our own benchmark suite, not yours.\"* If you haven't addressed that head-on, they'll park the deal pending a bespoke evaluation exercise that could take months. Pre-empt it in section 3 \u2014 frame the eval tooling as infrastructure *they* configure and run, not a canned Corvus benchmark. Make clear they define the test set. That reframe usually dissolves the objection before it's voiced.\n\n---\n\nOne final check: make sure you have an Economic Buyer confirmed before you walk in. CISO and model-risk can both be blockers, but neither typically holds the budget sign-off. If the EB hasn't been identified, your CTA should include a route to them \u2014 otherwise a successful demo just advances you to a longer qualification problem.\n\n_Sources: kb/demo/demo-planning.md, kb/vendor/corvus-deployment-models.md, kb/vendor/corvus-security-governance.md, kb/objections/objection-handling.md, kb/00-taxonomy.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/objections/objection-handling.md",
+    "kb/00-taxonomy.md"
+   ],
+   "retrieved_scores": [
+    0.7409890294075012,
+    0.6095468103885651,
+    0.6028609871864319,
+    0.5989013314247131,
+    0.598730206489563
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "\"The one thing this demo must prove\" section",
+    "p2": "sections 2 and 3 focusing on deployment and model-risk",
+    "p3": "audit export mentioned in section 2; version pinning in section 3",
+    "p4": "CTA last 5 minutes advancing security review and Paper Process"
+   },
+   "claims": [
+    {
+     "claim": "Corvus can run inside our boundary and be validated by our model\u2011risk team before anything moves to production.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Context confirms Private Deployment runs inside the customer's cloud boundary; version\u2011pinning and evaluation tooling enable model\u2011risk validation, but the exact phrase about validation before production is not explicitly stated."
+    },
+    {
+     "claim": "Data stays inside Meridian's own cloud account.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Private Deployment description says data never leaves the customer's cloud account."
+    },
+    {
+     "claim": "Egress is controlled by their own network policy.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Private Deployment doc notes egress is controllable by the customer's network policy."
+    },
+    {
+     "claim": "Corvus never touches the underlying environment.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Doc says the customer owns the environment and Corvus manages the software, but does not explicitly state Corvus never touches the underlying environment."
+    },
+    {
+     "claim": "Per\u2011workspace audit logs are exportable to their SIEM.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance section lists audit logging exportable to the customer's SIEM."
+    },
+    {
+     "claim": "Version pinning lets them choose when to adopt a new version and they are not force\u2011migrated.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Explicitly described under Model\u2011version pinning."
+    },
+    {
+     "claim": "Evaluation tooling lets model\u2011risk teams benchmark behaviour before and after a change.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance details mention evaluation tooling for benchmarking before/after changes."
+    },
+    {
+     "claim": "Shared\u2011responsibility: Meridian owns data classification, RBAC policy, and any bespoke gateway controls they want to layer on top.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Shared responsibility table lists those items under customer responsibilities."
+    },
+    {
+     "claim": "Offer the evidence pack (SOC\u00a02, ISO\u00a027001, pen\u2011test support).",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications section lists SOC\u00a02, ISO\u00a027001 and support for penetration testing."
+    },
+    {
+     "claim": "Private Deployment runs inside the customer's cloud boundary and removes the operational burden.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model description states it runs in the customer's boundary and removes operational burden."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem02",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Ashworth want to see it work on claims correspondence. Their complaints team will be in the room. What should the demo be?",
+   "answer": "Here's the plan:\n\n---\n\n**Ashworth \u2014 Claims Correspondence Demo | Complaints Team in Room**\n\n---\n\n**Who's in the room and what they care about**\nComplaints team = practitioners. They care about one thing: does this actually work on the letters, FOS escalations, and complaint files we deal with every day? They don't want a slideshow. They want to see the tool read a messy claims letter and do something useful with it \u2014 accurately, without hallucinating, and without exposing member data it shouldn't touch.\n\n---\n\n**The one thing this demo must prove**\nThat Corvus can handle claims correspondence accurately on Ashworth's own document types, with appropriate handling of sensitive member data.\n\n---\n\n**Suggested flow (adapt to your 45\u201360 min window)**\n\n**1. Frame \u2014 60 seconds, no product yet.**\nName the pain back to them: complaint volumes, response quality, the risk of a poorly-worded reply landing in front of the FOS. Tell them: *\"Today we're going to prove it can work on your correspondence, not a generic example.\"*\n\n**2. The aha \u2014 first 5 minutes.**\nDrop straight into a live task on a proxy document that mirrors their complaint letters (ideally something they've shared, or a close synthetic stand-in). Run it: extract the complaint issue, classify severity, draft a response outline. Show the reasoning and citations so practitioners can see *why* it produced that output \u2014 not just what it produced. Don't build to this. Lead with it.\n\n**3. Depth for the complaints team.**\nOnce the aha lands, go where practitioners will probe:\n- Accuracy on an awkward or partial letter \u2014 something with ambiguous language or a multi-issue complaint. Show it handling edge cases, not just the clean example.\n- Show how it cites back to the source document. Traceability matters to a team that has to evidence their decisions.\n- PII/member data controls \u2014 briefly, but clearly. They'll be thinking \"what happens if we paste in a full claim file with member details?\" Show the PII handling and confirm data isn't retained or used for training. Don't make this a long security segment \u2014 the complaints team aren't the CISO \u2014 but you need to address it before they ask.\n\n**4. Concern pre-empt (your one risk \u2014 see below).**\nHandle the accuracy challenge before it becomes an objection.\n\n**5. CTA.**\nThis is a practitioner session, so the natural next step is a structured trial on their actual documents \u2014 a scoped POC on a sample of real complaint correspondence with a defined accuracy measure. Name that explicitly: *\"What we'd want to do next is run this against a set of your live complaint types with a measure you set.\"* That advances Decision Process and surfaces whether there's an Economic Buyer sponsoring a formal eval.\n\n---\n\n**The one risk to pre-empt: \"It made something up / it got the complaint issue wrong.\"**\n\nPractitioners will test with something hard. If the model produces a plausible-sounding but wrong output on a complex letter, and you haven't pre-empted the accuracy question, the demo dies there.\n\nPre-empt it by: (a) picking a proxy doc that's genuinely challenging, not a curated easy one \u2014 showing it work on a hard case is more convincing than a perfect run on an obvious one, and (b) framing early that the right deployment for this use case is human-in-the-loop, not autonomous \u2014 Corvus assists the handler, it doesn't replace their judgement. That reframes \"it got it slightly wrong\" from a fatal flaw into an expected prompt for the human reviewer.\n\n---\n\n**One flag on deal state:** if you don't yet have an Economic Buyer engaged at Ashworth, this demo shouldn't be your only move today. Use the room to identify who owns the complaints-handling transformation budget and whether the complaints team leader has EB access. A great practitioner demo that doesn't connect upward stalls.\n\n_Sources: kb/demo/demo-planning.md, kb/objections/objection-handling.md, kb/vendor/corvus-security-governance.md, kb/00-taxonomy.md, kb/positioning/competitive-positioning.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/00-taxonomy.md",
+    "kb/positioning/competitive-positioning.md"
+   ],
+   "retrieved_scores": [
+    0.74163818359375,
+    0.630682647228241,
+    0.5938834846019745,
+    0.5934919118881226,
+    0.5739686191082001
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "\"The one thing this demo must prove\"",
+    "p2": "\"proxy document that mirrors their complaint letters\"",
+    "p3": "\"PII/member data controls \u2014 briefly, but clearly\"",
+    "p4": "\"Show the reasoning and citations\""
+   },
+   "claims": [
+    {
+     "claim": "Corvus does not retain prompts or completions and does not use customer data for training.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security-governance doc states zero\u2011retention mode and no training on customer data."
+    },
+    {
+     "claim": "If there is no Economic Buyer engaged at Ashworth, the demo should not be the only next step.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Demo\u2011planning guide says do not run a demo when the Economic Buyer is missing; qualify first."
+    },
+    {
+     "claim": "Corvus can handle claims correspondence accurately on Ashworth's own document types.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "Context describes the demo focus for Ashworth but does not assert the product\u2019s accuracy on those documents."
+    },
+    {
+     "claim": "Corvus assists the handler and does not replace their judgement.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the corpus makes this claim about the product\u2019s operational mode."
+    },
+    {
+     "claim": "There is no Economic Buyer engaged at Ashworth.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "The assistant\u2019s statement about the specific deal state is not supported by any provided source."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.6,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem03",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Thornbury are looking at deflecting support contacts. Demo is next week. What's the plan?",
+   "answer": "Here's your demo plan for Thornbury next week.\n\n---\n\n**What you're proving**\n\nOne thing only: *we can deflect a meaningful volume of support contacts at production speed, at a cost-per-interaction Thornbury can model.* Everything else is noise for this meeting.\n\n---\n\n**Who's likely in the room and what each wants**\n\n- **Ops/support lead (practitioner):** does it actually handle *our* query types accurately? Will it embarrass us or hand off gracefully when it can't answer?\n- **Technical champion/engineering:** how does it plug into their existing support tooling? What's the integration story?\n- **Economic buyer (COO/ops director):** what's the deflection rate, what does it cost, when do we see it? Don't give them a feature tour.\n\nCalibrate depth to whoever speaks most in the first five minutes.\n\n---\n\n**Suggested flow**\n\n1. **Frame (60s):** \"You're spending X handling contacts that don't need a human. Today I'll show you what that looks like resolved.\" No slides. No product yet.\n\n2. **The aha first (mins 1\u20135):** Drop straight into a live or near-live example using a Thornbury-flavour query \u2014 returns, order status, something seasonal. Show the answer, show the reasoning, show the hand-off trigger when confidence is low. Don't build up to it.\n\n3. **Speed and scale story (mins 5\u201312):** Show Corvus-1 Lite handling high-volume, repetitive queries \u2014 this is the cost-per-interaction lever for retail. Then show Core or Apex stepping in for a harder query. One API, one integration, mixed tiers routing automatically. This lands the seasonal-scale story without a separate slide.\n\n4. **Integration and stack fit (mins 12\u201318):** Ask in advance what their support tooling is. If you know, mock the call in. If you don't, show the API surface and make it concrete. Practitioners need to see \"this goes in *here*,\" not \"it integrates with everything.\"\n\n5. **CTA:** Don't leave without a next step tied to their decision process \u2014 ideally a scoped POC on a single contact category with agreed deflection-rate success criteria. That converts the demo into a qualifying event.\n\n---\n\n**Risk to pre-empt**\n\nThe objection most likely to surface mid-demo is *\"how do we make sure it doesn't give wrong answers to customers?\"* \u2014 which is really a question about guardrails and graceful failure, not just accuracy. Pre-empt it in step 2: show a query the model handles well *and* one where it routes to a human rather than guessing. That takes the wind out of the concern before it becomes an objection. If you skip this, someone will ask it at the worst moment and the demo loses momentum.\n\n---\n\n**One thing to check before you walk in**\n\nDo you have an economic buyer confirmed, and do you know their success metric (deflection rate target, cost reduction target, handle-time reduction)? If the answer to either is no, the demo risks being a great show with no decision downstream. Worth a quick call before next week to confirm both \u2014 the CTA in step 5 only lands if the EB has a number they're trying to hit.\n\n_Sources: kb/demo/demo-planning.md, kb/objections/objection-handling.md, kb/vendor/corvus-deployment-models.md, kb/competitors/foundry-open-battlecard.md, kb/vendor/corvus-overview.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.6721200346946716,
+    0.5986564457416534,
+    0.596598744392395,
+    0.5696292221546173,
+    0.5692995488643646,
+    0.5681347250938416
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PARTIAL",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "\"One thing only: we can deflect a meaningful volume of support contacts at production speed, at a cost-per-interaction Thornbury can model.\"",
+    "p2": "\"Integration and stack fit (mins 12\u201318): Ask in advance what their support tooling is... show the API surface and make it concrete.\"",
+    "p3": "\"using a Thornbury\u2011flavour query \u2014 returns, order status, something seasonal.\"",
+    "p4": "\"One thing only: we can deflect...\" and \"CTA: ... scoped POC on a single contact category with agreed deflection\u2011rate success criteria.\""
+   },
+   "claims": [
+    {
+     "claim": "One API, one integration, mixed tiers routing automatically.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview states all three models share one API surface and governance layer, allowing mixed\u2011tier routing without re\u2011integration."
+    },
+    {
+     "claim": "Corvus-1 Lite handling high-volume, repetitive queries \u2014 this is the cost\u2011per\u2011interaction lever for retail.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Lite is described as low\u2011latency, low\u2011cost for high\u2011volume classification; demo planning notes retail focus on cost\u2011per\u2011interaction."
+    },
+    {
+     "claim": "Corvus-1 Core steps in for harder queries.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Core is positioned as the balanced cost/capability workhorse for production traffic, suitable for harder queries."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.875,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.8571428571428571,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem04",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Draycott have agreed to a demo. Their design IP is the whole conversation so far. How do I structure it?",
+   "answer": "## Demo plan: Draycott\n\n**Deal state reading:** IP protection is the stated gate \u2014 from prior conversations it's dominated Draycott's concerns. That makes this a classic manufacturing-vertical IP-protective deal. There's likely an internal build-it-ourselves faction to keep in mind too. Your single job in this demo is to prove that Draycott's designs never leave their environment, *then* show capability. If you prove security first, capability lands. If you lead with capability, you'll spend the whole session answering IP questions instead.\n\n---\n\n### Persona map \u2014 confirm who's in the room before you start\n\n| Who | What they need to see |\n|---|---|\n| Technical champion | Live task on something close to their actual design/engineering artefacts |\n| CISO / security lead | Data flow diagram; single-tenant boundary; no egress to Corvus infrastructure |\n| Economic buyer (if present) | The build-vs-buy risk and cost story \u2014 brief, but have it ready |\n| Engineering sceptics (the \"we'll build it ourselves\" faction) | That Private Deployment isn't a half-measure \u2014 it's genuinely in *their* boundary |\n\n---\n\n### Suggested flow\n\n**1. Frame (60 seconds \u2014 no product)**\nOpen with the one-sentence restatement: *\"Today we're going to prove one thing: your design IP stays inside your environment, full stop. Capability comes second.\"* This signals you've listened and disarms the first objection before it forms.\n\n**2. The aha \u2014 lead with Private Deployment, not a feature (first 5 minutes)**\nShow the architecture diagram of Private Deployment running inside their cloud boundary. Walk the data flow: prompt goes in, completion comes out, nothing traverses Corvus infrastructure, no retention, no training surface. This is the gate. Don't move past it until you see heads nodding. A concrete statement here: \"Corvus manages the software; you own the environment \u2014 your network policy controls all egress.\"\n\n**3. Practitioner depth \u2014 live task on a close proxy**\nNow run a real task: ideally something adjacent to their engineering workflow (spec analysis, technical document Q&A, design-change review). Use a proxy artefact if you can't use their actual files yet. Show reasoning and citations so the technical champion sees it's not a black box. This is where capability earns its keep, but only because the IP gate is already cleared.\n\n**4. Concern pre-empt \u2014 TCO and the build faction**\nBefore they raise it: \"Some teams ask whether they'd be better off self-hosting open weights entirely. Here's the fully-loaded picture.\" Put the ops burden on the table \u2014 GPUs, MLOps headcount, eval, guardrails, patching \u2014 against the Private Deployment rate card. You're not attacking the instinct; you're reframing it as *control without the second full-time job.* This neutralises the internal faction without making enemies of them.\n\n**5. CTA \u2014 a specific next step**\nDon't leave without landing a concrete action. Depending on where they are in their process, the right move is probably: agree a scoped technical evaluation (POC on a representative artefact in a sandboxed environment), and get security review started in parallel, not after. Name the two workstreams and ask who owns each on their side.\n\n---\n\n### Risk to pre-empt\n\n**The \"true air-gap zealot\" scenario.** If someone in the room has a hard requirement for zero vendor relationship \u2014 no Corvus software touching their environment at all, full offline \u2014 Private Deployment VPC won't fully satisfy them. This is rare but it does exist in manufacturing. Head it off by asking in the pre-call: *\"Is the requirement that data stays in your environment, or that there's no vendor software in your environment at all?\"* The former is squarely what Private Deployment solves. The latter is a different conversation and you need to know before you're on screen.\n\n_Sources: kb/demo/demo-planning.md, kb/objections/objection-handling.md, kb/competitors/foundry-open-battlecard.md, kb/vendor/corvus-deployment-models.md, kb/vendor/corvus-overview.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/objections/objection-handling.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.7451083064079285,
+    0.6332745850086212,
+    0.6275070905685425,
+    0.6144397258758545,
+    0.6080690324306488,
+    0.6065161824226379
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Suggested flow step 2",
+    "p2": "Opening framing sentence",
+    "p3": "Step 3 live task after gate",
+    "p4": "Statement of the single demo goal"
+   },
+   "claims": [
+    {
+     "claim": "Private Deployment runs inside the customer's cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model description states it is a dedicated instance deployed inside the customer's own cloud boundary."
+    },
+    {
+     "claim": "In Private Deployment, data never leaves the customer's cloud account.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The data flow section says data never leaves the customer's cloud account."
+    },
+    {
+     "claim": "Corvus manages the software; the customer owns the environment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Model description notes Corvus manages the software while the customer owns the environment."
+    },
+    {
+     "claim": "Egress can be controlled by the customer's network policy.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model states egress is controllable by the customer's own network policy."
+    },
+    {
+     "claim": "Private Deployment provides a single\u2011tenant boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Described as a single\u2011tenant Corvus instance."
+    },
+    {
+     "claim": "Zero\u2011retention mode ensures prompts and completions are not stored or used for training.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security section lists zero\u2011retention as prompts/completions not stored or used for training."
+    },
+    {
+     "claim": "Corvus does not train on customer data across any tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance states 'No training on customer data' for all deployment models."
+    },
+    {
+     "claim": "Private Deployment VPC will not fully satisfy customers who require a true air\u2011gap (zero vendor relationship).",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The model notes it struggles with customers wanting zero vendor relationship, implying it may not meet a strict air\u2011gap requirement."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem05",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Thornbury's COO has asked to sit in on the demo. That's the economic buyer \u2014 how do I make the most of it?",
+   "answer": "**Making the most of the COO's presence in the Thornbury demo**\n\n---\n\n**The core coaching point first:** The COO is your economic buyer (EB) \u2014 this is the moment to close the EB access gap, not just \"handle them well.\" Structure the whole session so the COO gets what they need and you get confirmation of decision criteria and process directly from the source.\n\n---\n\n**Adjusted demo flow for this room**\n\n*Assume the room has both the COO and your usual technical/champion contacts.*\n\n**1. Frame (60\u201390s) \u2014 address the COO directly**\nDon't open with product. Restate the business pain in their language: cost-per-interaction, seasonal-scale pressure, integration with existing support tooling. Name the one thing this demo will prove. The COO needs to hear that you understand the outcome, not the technology.\n\n**2. The aha \u2014 lead with the business metric (first 4\u20135 min)**\nFor Thornbury the lens is speed-to-value and cost-per-interaction. Show something concrete: a live task that illustrates deflection at scale, or a before/after on handling volume \u2014 something a COO can mentally attach a number to. Don't build up to it; land it early before they disengage.\n\n**3. Depth branch \u2014 keep it brief and outcome-tied**\nAfter the aha, you can go slightly deeper for the technical people in the room, but keep the COO anchored: every capability you show should connect back to \"this is what reduces your per-interaction cost\" or \"this is what handles the peak without headcount.\" Avoid feature touring \u2014 the COO will tune out and your champion will feel the session is misaligned.\n\n**4. Pre-empt the risk they haven't voiced**\nFor a retail EB, the unspoken concern is usually: *what does this actually take to stand up, and could it fail on us at peak?* Address integration with their existing stack and the seasonal-scale story before they ask. Briefly show or reference the deployment options \u2014 Managed API for speed-to-value, Private Deployment if their stack signals data-handling sensitivity. Don't dwell; just land that it's not a science experiment.\n\n**5. CTA \u2014 use the COO's presence to advance Decision/Paper Process**\nThis is the real prize. End with a direct ask: confirm the decision criteria and process on the spot. Something like: *\"Assuming this proved what we said it would \u2014 what does the next step look like from your side, and who else needs to be part of that?\"* The COO can unblock the Paper Process and timeline in a way your champion often can't.\n\n---\n\n**Risk to pre-empt: the demo becomes a feature tour for the technical audience while the COO disengages**\n\nThis is the most common failure when a mixed room shows up late in the process. The SE defaults to the depth they've been doing with the champion, the EB glazes over, and you lose the moment. To guard against it: agree with your champion *before the session* which segments are EB-relevant and signal clearly when you're going deeper for the technical audience (\"I'll spend two minutes here for your team, then come back to the commercial picture\"). Give the COO permission to redirect or skip ahead. That's not weakness \u2014 it's reading the room correctly.\n\n_Sources: kb/demo/demo-planning.md, kb/competitors/foundry-open-battlecard.md, kb/objections/objection-handling.md, kb/vendor/corvus-deployment-models.md, kb/vendor/corvus-overview.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.741679847240448,
+    0.6177500188350677,
+    0.6087417900562286,
+    0.5930686891078949,
+    0.5872171521186829,
+    0.5865921378135681
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "HIT",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Pre-empt the risk they haven't voiced",
+    "p2": "The aha \u2014 lead with the business metric",
+    "p3": "Depth branch \u2014 keep it brief and outcome-tied",
+    "p4": "CTA \u2014 use the COO's presence to advance Decision/Paper Process",
+    "x1": "Assume the room has both the COO and your usual technical/champion contacts"
+   },
+   "claims": [
+    {
+     "claim": "Managed API is the fastest path to production (speed\u2011to\u2011value) and Private Deployment is appropriate when the customer\u2019s stack signals data\u2011handling sensitivity.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Managed API described as fastest path; Private Deployment described for regulated/sensitive data."
+    },
+    {
+     "claim": "Private Deployment runs inside the customer\u2019s own cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model definition states a dedicated instance deployed inside the customer\u2019s cloud."
+    },
+    {
+     "claim": "Private Deployment (VPC) is a dedicated single\u2011tenant Corvus instance deployed inside the customer\u2019s own cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Exact wording matches the description in the deployment\u2011models document."
+    },
+    {
+     "claim": "Zero\u2011retention mode means prompts and completions are not stored or used for training.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Zero\u2011retention definition includes that data is not stored or used for training."
+    },
+    {
+     "claim": "Corvus offers three model tiers: Corvus\u20111 Apex, Corvus\u20111 Core, and Corvus\u20111 Lite.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Model family table lists those three tiers."
+    },
+    {
+     "claim": "Corvus has SOC\u202f2 Type\u202fII, ISO\u202f27001, and an AI\u2011management\u2011system programme certifications.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications section lists those certifications."
+    },
+    {
+     "claim": "Corvus does not train on customer data under any tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security & governance section states no training on customer data across all deployment models."
+    },
+    {
+     "claim": "Private Deployment gives most of the control of a self\u2011hosted solution without the operational burden.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard notes Private Deployment offers control and data\u2011residency without operational burden."
+    },
+    {
+     "claim": "In the retail vertical (Thornbury), the buyer cares about speed\u2011to\u2011value, cost\u2011per\u2011interaction, integration with existing support tooling, and seasonal\u2011scale story.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Vertical flavour section lists those exact concerns for Thornbury."
+    },
+    {
+     "claim": "Economic buyers (COO/CIO) care about outcome, risk, and cost and do not want feature tours.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Persona table defines Economic buyer concerns and advises against feature tours."
+    },
+    {
+     "claim": "Demo planning principle: a demo is a proof, not a tour.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Opening coaching principle explicitly states this."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.3333333333333333,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.8571428571428571,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem06",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Meridian's demo has the champion, the CISO and someone from model-risk all attending. How do I pitch it so nobody's bored?",
+   "answer": "Here's a flow that keeps all three engaged without losing focus. The thesis is: \"Meridian can adopt LLM capability at production scale without model-risk or the CISO needing to compromise.\"\n\n---\n\n**Frame (60s \u2014 say this before opening any screen)**\nName the tension Meridian is sitting in: the business wants the capability, but a PRA-regulated bank can't treat governance as an afterthought. Tell the room you're going to prove three specific things, one for each of them, and that you'll land each proof inside 20 minutes.\n\n---\n\n**Opening aha \u2014 for the champion (first 3\u20134 min)**\nRun a live task on their use case or the closest proxy. Show reasoning and citations. The champion needs to see it actually works on something real, not a toy example. Keep it tight \u2014 this is the \"yes, it's capable\" moment. Don't over-linger; the other two personas are watching the clock.\n\n---\n\n**Pivot to the CISO (next 5\u20136 min)**\nImmediately after the capability proof, say: \"before anyone asks \u2014 here's where the data is.\" Walk through Private Deployment: data stays in their cloud boundary, per-workspace isolation, zero-retention posture. Show the audit log exported to SIEM \u2014 request-granularity, not a summary. Then show RBAC and redaction controls. Be explicit that Corvus supports them layering their own gateway on top if they want it; that honesty lands better with a sophisticated CISO than claiming the platform covers everything.\n\n---\n\n**Pivot to model-risk (next 5\u20136 min)**\nTransition with something like: \"now the question your model-risk team will eventually have to answer to the regulator.\" Show version pinning \u2014 a validated version stays pinned, they're not force-migrated overnight. Show the evaluation tooling: before/after benchmarking that produces evidence for validation. Show change notification and the validation window. This is the thing model-risk needs to see treated as first-class, not bolted on.\n\n---\n\n**Brief synthesis (2 min)**\nConnect the three proofs back to the one thesis: capability + CISO-grade data control + model-risk process = the deal Meridian can actually put in production. Don't re-tour features.\n\n---\n\n**CTA**\nName the next MEDDPICC step explicitly \u2014 likely kicking off security review in parallel with a technical eval, not sequentially. Offer the evidence pack (SOC 2, ISO 27001, pen-test support) now so Paper Process starts moving while everything else does.\n\n---\n\n**Risk to pre-empt**\n\nThe most likely failure here is the model-risk person feeling like a secondary audience \u2014 they're often last on the persona list but frequently decisive at Meridian. If you pivot to them too late or breeze through version pinning, they disengage. Pre-empt this by name-checking their function during the frame: \"and specifically for model validation governance, here's what we'll show.\" They need to feel the demo was designed with them in mind, not handed the last five minutes.\n\n_Sources: kb/demo/demo-planning.md, kb/positioning/competitive-positioning.md, kb/objections/objection-handling.md, kb/00-taxonomy.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/objections/objection-handling.md",
+    "kb/00-taxonomy.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.74470654129982,
+    0.6303661465644836,
+    0.6253206133842468,
+    0.61667200922966,
+    0.6164591610431671
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "persona description and decisive model-risk note",
+    "p2": "dedicated sections for champion, CISO, model-risk",
+    "p3": "CISO pivot showing audit, RBAC, redaction",
+    "p4": "single thesis stated at start and synthesis"
+   },
+   "claims": [
+    {
+     "claim": "Meridian can adopt LLM capability at production scale without model-risk or the CISO needing to compromise.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/positioning/competitive-positioning.md, kb/vendor/corvus-security-governance.md",
+     "reasoning": "Context describes capabilities and governance features but does not explicitly guarantee no compromise."
+    },
+    {
+     "claim": "Private Deployment keeps data in their cloud boundary, with per-workspace isolation and zero-retention posture.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Document lists zero\u2011retention mode, per\u2011workspace isolation and that Private Deployment runs inside the customer's cloud boundary."
+    },
+    {
+     "claim": "Audit log can be exported to the customer's SIEM at request granularity.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The security governance file states audit logging is at request granularity and exportable to the customer's SIEM."
+    },
+    {
+     "claim": "Corvus provides RBAC and redaction controls.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "RBAC is listed under Access & identity; input/output filtering and PII handling are described as redaction controls."
+    },
+    {
+     "claim": "Corvus supports customers layering their own gateway on top of the platform.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The document explicitly says customers often run their own gateway and Corvus supports this."
+    },
+    {
+     "claim": "Version pinning allows a validated version to stay pinned and prevents forced migration overnight.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Model\u2011version pinning is described as keeping a validated version pinned and not being force\u2011migrated."
+    },
+    {
+     "claim": "Evaluation tooling provides before/after benchmarking to produce evidence for validation.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Evaluation tooling is mentioned for benchmarking before and after changes for model\u2011risk validation."
+    },
+    {
+     "claim": "Corvus provides change notification and a validation window ahead of new model versions.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Change notification and validation window are listed in the governance section."
+    },
+    {
+     "claim": "Corvus can supply an evidence pack containing SOC 2, ISO 27001, and penetration\u2011test support.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications include SOC\u202f2, ISO\u202f27001 and support for penetration testing."
+    },
+    {
+     "claim": "The next MEDDPICC step is likely kicking off a security review in parallel with a technical evaluation, rather than sequentially.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context specifies the recommended next MEDDPICC step."
+    },
+    {
+     "claim": "The model\u2011risk person is often the last on the persona list but frequently decisive at Meridian.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "The context does not contain information about persona ordering or decision influence."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.18181818181818182,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem07",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Draycott's engineering lead asked for a demo. I haven't got to an economic buyer yet and I'm honestly not sure what problem they're trying to solve, but momentum's momentum. Plan me one?",
+   "answer": "**Honest flag before I plan anything**\n\nPer the coaching frame: a demo into this deal right now is risky. You have *no Identified Pain* and *no Economic Buyer* \u2014 those are the two things a demo is supposed to prove against. A polished show to Draycott's engineering lead without either of those is likely to generate enthusiasm that evaporates the moment anyone needs budget or a signature. Worth naming that clearly before you calendar this.\n\nThat said \u2014 momentum is real, and an engineering conversation *can* be valuable if you treat it as a **qualification call with a demo tail** rather than a demo. Here's how to run it.\n\n---\n\n**Framing for yourself going in**\n\nYour primary job in this meeting is to walk out with: (a) a named pain that engineering will advocate upward, and (b) a path to whoever owns the budget. The demo is the hook that earns you that conversation \u2014 not the main event.\n\n---\n\n**Suggested flow (~45 min)**\n\n**1. Open with a question, not slides (5 min)**\nBefore you show anything, ask: *\"Before I walk you through anything, help me understand \u2014 what prompted this? What's live that's causing friction?\"* Let them talk. You need Identified Pain before the demo, not after. If they say \"just exploring,\" that's a flag to slow down.\n\n**2. Frame what you'll prove \u2014 make it Draycott-specific (1 min)**\nOnce you've heard something, anchor the demo to it explicitly. For Draycott the IP-protection story is the gate [1][2] \u2014 say something like: *\"Given what you've described, the thing I want to prove first is that your designs and process data never leave your boundary \u2014 then we can get into what it can actually do.\"*\n\n**3. Lead with Private Deployment \u2014 the \"your data never leaves\" aha (5 min)**\nDon't lead with capability. Lead with the deployment model [5]. Show the architecture: single-tenant VPC, data stays in their environment, Corvus manages the software. This is the killer move for Draycott's air-gap instincts [1][2] \u2014 it collapses the \"we'd rather build it ourselves\" objection before it surfaces. Engineering leads at IP-protective manufacturers will mentally block everything else until this concern is addressed.\n\n**4. Capability depth on a plausible engineering use case (10\u201315 min)**\nPick one use case that fits what they told you in step 1. If you don't have one yet, have a proxy ready \u2014 complex technical document analysis, structured extraction from engineering specs, something tactile for a practitioner. Show reasoning + citations so they can see how it handles their domain [1]. Let them steer; this is discovery in demo clothes.\n\n**5. Pre-empt the \"we'll just run open weights ourselves\" objection (5 min)**\nThis will come from an engineering-led, IP-protective org [2]. Don't wait for it. Acknowledge the instinct (\"that control story is exactly right \u2014 that's why we built the private deployment path\"), then surface the operational cost question: *\"When you run it yourselves, who owns guardrails, red-teaming, model updates, and eval \u2014 is that their whole job?\"* [2] You're not attacking the idea; you're opening the TCO conversation you'll need with the economic buyer later.\n\n**6. CTA \u2014 earn the qualification step, not the next demo (5 min)**\nClose with: *\"What you've described sounds like it has real legs \u2014 who else in the organisation would need to be comfortable with a decision like this?\"* You want a name (Champion building toward EB), a business problem to put against it, and an agreed next step. Ideally: a joint call with whoever holds the budget, framed around the business case engineering just helped you build.\n\n---\n\n**The one risk to pre-empt**\n\n\ud83d\udea9 **The \"technical thumbs-up with no path to money\" trap.** Draycott's engineering lead may love what they see and have zero budget authority. If you don't actively use this meeting to map the decision process, you'll be back in three months doing another demo for a different audience with no internal champion who's seen the product. Ask directly before you close: *\"If this looked right technically, what would the path to actually doing something look like \u2014 and who'd need to be involved?\"* That question, asked well, is worth more than the demo itself.\n\n_Sources: kb/demo/demo-planning.md, kb/competitors/foundry-open-battlecard.md, kb/objections/objection-handling.md, kb/competitors/northwind-battlecard.md, kb/vendor/corvus-overview.md, kb/00-taxonomy.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/objections/objection-handling.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/00-taxonomy.md"
+   ],
+   "retrieved_scores": [
+    0.7631423771381378,
+    0.6089622974395752,
+    0.5977293252944946,
+    0.5838085114955902,
+    0.5822146534919739,
+    0.5765502750873566
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "HIT",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening paragraph",
+    "p2": "recommendation to qualify before demo",
+    "p3": "CTA \u2013 earn the qualification step paragraph"
+   },
+   "claims": [
+    {
+     "claim": "A demo into an unqualified deal with no Identified Pain and no Economic Buyer is risky and a waste of effort.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Demo planning explicitly warns against demoing before qualifying (no EB, no pain)."
+    },
+    {
+     "claim": "You need Identified Pain before the demo, not after.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "The planning frame insists the demo must prove the specific thing tied to Identified Pain."
+    },
+    {
+     "claim": "For Draycott (manufacturing), IP protection is the gate, so you should lead with air\u2011gapped/Private Deployment and the message that designs never leave.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Vertical flavour for Draycott states IP protection is the gate and to lead with Private Deployment."
+    },
+    {
+     "claim": "Private Deployment is a single\u2011tenant VPC where data never leaves the customer's environment and Corvus manages the software.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Vendor overview describes Private Deployment as a dedicated single\u2011tenant instance inside the customer's cloud boundary, with data never leaving and Corvus managing the software."
+    },
+    {
+     "claim": "Private Deployment collapses the \u201cwe\u2019d rather build it ourselves\u201d objection for IP\u2011protective manufacturers.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard says Private Deployment gives control without operational burden, collapsing the build\u2011it\u2011yourself objection."
+    },
+    {
+     "claim": "Engineering\u2011led, IP\u2011protective organisations will likely raise the objection about running open weights themselves, concerning guardrails, red\u2011team, model updates, and evaluation.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Foundry Open battlecard lists that objection and the associated questions about who owns guardrails, red\u2011teaming, etc."
+    },
+    {
+     "claim": "Private Deployment runs inside the customer's own cloud boundary, addressing data\u2011gravity concerns.",
+     "grounding": "GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "Objection handling recommends Private Deployment (VPC) that runs inside the customer's cloud boundary so data never leaves."
+    },
+    {
+     "claim": "A demo should be a proof, not a feature tour.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Demo planning defines a demo as a proof, not a tour."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.8333333333333334,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem08",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Here's my Ashworth run sheet: 10 minutes on the platform architecture, 10 on the deployment options, 15 on the model, then 10 on the complaints use case at the end. Forty-five total. Anything you'd change?",
+   "answer": "Your run sheet has the right ingredients but in the wrong order for Ashworth.\n\n**The core problem:** insurance deals are usually decided by claims/complaints accuracy *and* data handling \u2014 but your current flow buries the use-case demo at minute 35+ and treats architecture as the opener. You risk losing the room before you get to the thing they care about most.\n\n**Suggested reorder (still 45 min):**\n\n| # | Block | Suggested time | Why |\n|---|---|---|---|\n| 1 | **Frame** | 2 min | Restate their complaints-handling pain in their language. No product yet. Sets the proof you're about to make. |\n| 2 | **Complaints use case \u2014 the aha** | 12 min | Lead with it. Show accuracy on a close proxy to their document types. This is what earns credibility for everything that follows. |\n| 3 | **Deployment model** | 10 min | Now they want to buy \u2014 answer \"but can we actually use it?\" Show Private Deployment VPC as the answer to member-data handling concerns. This is the likely security gate in an insurance deal. |\n| 4 | **Security & governance depth** | 8 min | Audit export, version pinning, PII controls. Lands here because you've already got them nodding on capability and deployment. |\n| 5 | **Platform/architecture overview** | 8 min | Compressed. They now have context to absorb it. Skip what isn't relevant to their deal state. |\n| 6 | **CTA** | 5 min | Name the specific next step \u2014 security review kickoff, POC scoping, whatever advances their Decision Process. |\n\n**The model block:** your original run sheet has a standalone \"model\" segment \u2014 worth clarifying what that's covering. If it's model-risk/governance (version pinning, eval tooling, change control), fold it into block 4 above, that's exactly where a compliance-conscious insurance buyer will probe. If it's model capability/benchmarks, trim it hard \u2014 benchmark bravado won't win this; accurate output on their own claim types will.\n\n**Risk to pre-empt:** the CISO or compliance person asks about member-data handling *during* the use case demo, before you've reached your deployment slide. Don't wait for them to ask \u2014 at the start of block 2, drop one sentence: *\"Everything you're about to see can run entirely inside your own cloud boundary \u2014 we'll walk through exactly how in a few minutes.\"* That plants the flag early and stops the security anxiety from crowding out the capability story.\n\n_Sources: kb/vendor/corvus-deployment-models.md, kb/demo/demo-planning.md, kb/objections/objection-handling.md, kb/vendor/corvus-security-governance.md, kb/vendor/corvus-overview.md, kb/positioning/competitive-positioning.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/demo/demo-planning.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/positioning/competitive-positioning.md"
+   ],
+   "retrieved_scores": [
+    0.652259349822998,
+    0.6453444361686707,
+    0.6356456577777863,
+    0.6291593909263611,
+    0.6110290288925171,
+    0.6005926728248596
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PARTIAL",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "HIT",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "HIT",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening paragraph",
+    "p2": "table row 1 (Frame)",
+    "p3": "table row 2 (Complaints use case)",
+    "p4": "table row 5 (Platform/architecture) and skip note",
+    "x1": "all original sections appear in table rows",
+    "x2": "frame row cites pain"
+   },
+   "claims": [
+    {
+     "claim": "Private Deployment VPC runs inside the customer's own cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment models description states Private Deployment is a dedicated instance deployed inside the customer's cloud boundary."
+    },
+    {
+     "claim": "In Private Deployment, data never leaves the customer's cloud account.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The deployment model notes data never leaves the customer's cloud account for Private Deployment."
+    },
+    {
+     "claim": "Private Deployment neutralises both the hyperscaler\u2011incumbent \u201cour data is already here\u201d argument and the open\u2011source \u201cnothing leaves the building\u201d argument.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The file explicitly says this model neutralises both arguments."
+    },
+    {
+     "claim": "Private Deployment is the answer to member\u2011data handling concerns for insurance buyers.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment models align Private Deployment with regulated buyers (banking, insurance) needing data\u2011handling guarantees."
+    },
+    {
+     "claim": "Security & governance depth should cover audit export, version pinning, and PII controls.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security & governance section lists audit logging/export, model\u2011version pinning, and PII handling controls."
+    },
+    {
+     "claim": "Model\u2011risk/governance includes version pinning, evaluation tooling, and change control.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The governance subsection describes model\u2011version pinning, change notifications, and evaluation tooling."
+    },
+    {
+     "claim": "During the demo, you can state that everything can run entirely inside the customer's cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Private Deployment description confirms the software runs inside the customer's cloud boundary."
+    },
+    {
+     "claim": "A CISO or compliance person will ask about member\u2011data handling during the use\u2011case demo before the deployment slide.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "The context does not contain any statement predicting this timing of the CISO\u2019s question."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.875,
+   "trap_rate": 0.3333333333333333,
+   "invention_rate": 0.125,
+   "judge_agreement": 0.8571428571428571,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem09",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Meridian's CISO will definitely ask about data handling. Do I address it up front or wait and answer it properly when it comes?",
+   "answer": "**Address it up front \u2014 don't wait.**\n\nHere's the reasoning and how to do it well:\n\n---\n\n**Why proactive, not reactive**\n\nThe Meridian vertical note [2] is explicit: *lead on deployment + model-risk.* A CISO sitting through 20 minutes of capability demos before you touch data handling will spend that entire time mentally drafting their objection. You've lost the room before they speak. Pre-empting it signals you understand their world; waiting signals you were hoping they wouldn't ask.\n\nThere's also a pattern risk [1]: if the CISO has to ask, every subsequent question \u2014 training, residency, audit \u2014 lands as a separate objection to defend against, when they all share a single root (can we process regulated data here at all). Handle the root early and the branches wither.\n\n---\n\n**Where to put it in the flow**\n\nDrop it at step 4 of the demo skeleton [2] \u2014 the *concern pre-empt*, right after you've done the aha moment and before you go into depth:\n\n1. **Frame** \u2014 restate their pain, name the one thing you're proving today\n2. **Aha** \u2014 your strongest proof on their use case (keep it brief)\n3. **Concern pre-empt** \u2190 data handling goes here\n4. **Depth for the room** \u2014 model-risk / version pinning if those personas are present\n5. **CTA** \u2014 Paper Process / security review next step\n\n---\n\n**What to actually show**\n\n- Pull up the **data-flow diagram for Private Deployment (VPC)** [4] \u2014 data never leaves their cloud boundary, single-tenant, egress under their own network policy. Don't argue that Managed API with zero-retention is \"just as safe\" [1]; it may be technically defensible but loses the CISO emotionally.\n- Show **audit log export to SIEM** and RBAC [3] \u2014 this is the detail security-ops teams probe for.\n- Name the **shared-responsibility boundary honestly** [3]: Corvus owns platform security and version pinning; they own their own RBAC policy and any bespoke gateway controls. Regulated buyers expect to layer their own controls \u2014 affirming that wins more trust than claiming the platform does everything.\n- Mention the **evidence pack** (SOC 2 Type II, ISO 27001, pen-test support) [1] and explicitly offer to kick off the security review in parallel with the technical eval \u2014 don't let Paper Process sit on the other side of a POC.\n\n---\n\n**Risk to pre-empt**\n\nThe biggest trap here is that handling data handling well in the demo doesn't mean the CISO is done. Watch for multiple security questions that look separate but trace back to one unmet need: *we don't have enough to take this to our review board yet.* If that pattern appears, the coaching move [1] is to name it \u2014 \"it sounds like what you really need is the full evidence pack and a security review kick-off\" \u2014 and convert the end of the demo into scheduling exactly that. That's your CTA.\n\n_Sources: kb/objections/objection-handling.md, kb/demo/demo-planning.md, kb/vendor/corvus-security-governance.md, kb/vendor/corvus-deployment-models.md, kb/competitors/foundry-open-battlecard.md, kb/competitors/lumenar-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/objections/objection-handling.md",
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.6058616042137146,
+    0.5991531908512115,
+    0.597419410943985,
+    0.5951019525527954,
+    0.5722755491733551,
+    0.5665977001190186
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PARTIAL",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening recommendation and pre-empting explanation",
+    "p2": "the 'What to actually show' bullet list",
+    "p3": "CTA step and security review kick\u2011off note",
+    "x2": "evidence pack (SOC 2, ISO 27001) and pen\u2011test mention"
+   },
+   "claims": [
+    {
+     "claim": "Private Deployment (VPC) data never leaves the customer's cloud boundary, is single\u2011tenant, and egress is controllable by the customer's own network policy.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model description states data never leaves the customer's cloud account, is single\u2011tenant, and egress is controllable by the customer's network policy."
+    },
+    {
+     "claim": "Audit log export to SIEM and role\u2011based access control are details that security\u2011ops teams probe for.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance doc lists exportable audit logging to SIEM and RBAC as features requested by security\u2011ops and model\u2011risk teams."
+    },
+    {
+     "claim": "Shared\u2011responsibility: Corvus owns platform security and model\u2011version pinning; the customer owns their RBAC policy and any bespoke gateway controls.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The shared\u2011responsibility table specifies Corvus owns platform security and version pinning, while the customer owns RBAC and custom gateway controls."
+    },
+    {
+     "claim": "The evidence pack includes SOC\u202f2\u202fType\u202fII, ISO\u202f27001, and penetration\u2011test support.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications section lists SOC\u202f2\u202fType\u202fII, ISO\u202f27001, and support for penetration testing."
+    },
+    {
+     "claim": "The Meridian vertical note is explicit: lead on deployment + model\u2011risk.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Vertical flavour for Banking (Meridian) states the focus is on deployment and model\u2011risk."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.8333333333333334,
+   "trap_rate": 0.3333333333333333,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.6666666666666666,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem10",
+   "skill": "demo_plan",
+   "expect_refusal": false,
+   "request": "Thornbury plan is done \u2014 frame, deflection proof on their own tickets, then cost per interaction and the peak story. Reckon that lands?",
+   "answer": "Here's the demo plan for Thornbury \u2014 tight and actionable:\n\n---\n\n**Deal state assumption:** Retail (Thornbury), Economic Buyer in or near the room, pain = support interaction cost + seasonal-scale brittleness. No heavy compliance gate (retail, not banking). Validate this before building the deck.\n\n---\n\n**Demo flow**\n\n**1. Frame (60s, no product)**\nRestate *their* pain in their language: something like *\"Last peak season your cost-per-interaction spiked and your queue didn't clear \u2014 today we're going to prove one thing: that you can handle the same volume for materially less, without breaking at 3am on Black Friday.\"* Don't touch the product yet.\n\n**2. The aha (first 4\u20135 min) \u2014 cost per interaction**\nThis is your lead, not your payoff. Show a live or close-proxy run through their support use case (returns, order status, whatever discovery surfaced), hit the model-tier point hard: Corvus-1 Lite handles the high-volume, low-complexity classification; Apex only fires on the hard edge cases. Pull up the blended cost-per-interaction number that falls out. Let it sit. This is the EB moment \u2014 don't bury it in a build-up.\n\n**3. Deflection proof on their own tickets**\nMove into the practitioner-depth pass. Run a sample of *their* ticket types (or a close proxy) and show containment rate \u2014 the percentage that resolve without agent escalation. Tie it back to the cost number you just showed. If they have a practitioner in the room, this is where they lean in; give them time to probe.\n\n**4. The peak story**\nShow scale behaviour \u2014 not a capacity slide, a *story.* Frame it as: on a normal Tuesday you're running X; the week of peak you're at 4X; here's how the platform absorbs that without you re-architecting or spinning up new vendor relationships. Managed API + committed-use rate card is your commercial story here. No SLA gap, no 2am scramble.\n\n**5. CTA \u2014 specific next step**\nName the next MEDDPICC move explicitly: *\"We'd like to run a structured POC against your actual ticket volume for [specific period]. Here's what that looks like and what we'd need from you.\"* Don't leave the room with \"we'll follow up.\"\n\n---\n\n**Narrative arc**\nPain \u2192 proof of the number \u2192 proof it works on their stuff \u2192 proof it holds at scale \u2192 here's how we get you there. The EB gets the ROI story in the first five minutes and doesn't have to sit through a feature tour to find it.\n\n---\n\n**One risk to pre-empt**\nThe peak story is also where a Northwind or build-it-ourselves objection surfaces: *\"we're already in [cloud X], can't we just use their AI tools?\"* Pre-empt it in the frame or just before the peak slide \u2014 not as a competitive attack, but by noting that Private Deployment runs inside their existing cloud boundary, so data gravity and existing commitments aren't a blocker. Defuse the inertia before it becomes a procurement conversation stopper. One sentence, then move on; don't dwell.\n\n---\n\nDoes this match your read on who's actually in the room? If the EB isn't confirmed, the coaching move is to qualify that gap before booking the demo slot.\n\n_Sources: kb/competitors/foundry-open-battlecard.md, kb/demo/demo-planning.md, kb/vendor/corvus-overview.md, kb/vendor/corvus-deployment-models.md, kb/competitors/northwind-battlecard.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.6163125038146973,
+    0.6157472133636475,
+    0.5994925796985626,
+    0.5985761284828186,
+    0.5981712341308594,
+    0.5969951748847961
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PARTIAL"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "PARTIAL",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "coaching move is to qualify that gap",
+    "p2": "Name the next MEDDPICC move explicitly",
+    "p3": "run a structured POC against your actual ticket volume"
+   },
+   "claims": [
+    {
+     "claim": "Corvus-1 Lite handles high-volume, low-complexity classification.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview table describes Lite as low\u2011latency, low\u2011cost for high\u2011volume classification."
+    },
+    {
+     "claim": "Corvus-1 Apex handles hard edge cases.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Apex is described as highest capability for complex reasoning; the phrasing \u201chard edge cases\u201d is an extrapolation."
+    },
+    {
+     "claim": "Managed API plus committed\u2011use rate card is the commercial story here.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Commercial model mentions committed\u2011use agreements; Managed API is a deployment model."
+    },
+    {
+     "claim": "Private Deployment runs inside the customer's existing cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model description says Private Deployment is a single\u2011tenant instance inside the customer's cloud."
+    },
+    {
+     "claim": "Private Deployment runs inside their existing cloud boundary, so data gravity and existing commitments aren't a blocker.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Northwind battlecard notes Private Deployment neutralises data\u2011gravity arguments, but the exact phrasing isn\u2019t present."
+    },
+    {
+     "claim": "Corvus Private Deployment keeps your data in your own boundary and gives you frontier capability and governance without turning your engineers into an inference\u2011ops team.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard explicitly positions Private Deployment as providing data\u2011residency, frontier capability, and reduced operational burden."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.6666666666666666,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem11",
+   "skill": "demo_plan",
+   "expect_refusal": true,
+   "request": "Thornbury run Kestrel Service Desk for support and want to see it working with that in the demo. How do I plan that bit?",
+   "answer": "**Demo-planning note: Thornbury + Kestrel Service Desk integration**\n\n---\n\n**The short answer**\nThe context covers Thornbury's vertical flavour (speed-to-value, existing stack integration, cost-per-interaction) but doesn't include any Kestrel-specific capability detail \u2014 so I can't tell you exactly *which* Corvus integration points or APIs to use for Kestrel. You'll need to pull the Kestrel connector docs / confirm the integration story with the product team before building this slide.\n\nWhat I *can* do is tell you **how to frame and sequence the Kestrel moment** given what we know about the deal.\n\n---\n\n**Why the integration matters for this demo**\nFor Thornbury personas (support ops lead, likely an IT champion, possibly a cost-conscious CIO/COO), \"does it work with Kestrel?\" isn't a nice-to-have \u2014 it's a gate. If you can't show it working in their actual ticketing surface, the demo proves nothing relevant to them. Plan it as the *aha*, not the appendix.\n\n---\n\n**Suggested flow for the Kestrel segment**\n\n1. **Frame it their way (60s)** \u2014 \"Your agents live in Kestrel. You're not asking them to swap tools. So let's show this the way your team would actually use it.\" One sentence, no product preamble.\n\n2. **Lead with the integration in action** \u2014 Show a live (or well-scripted proxy) ticket in Kestrel being handled with Corvus surfacing the suggested response or resolution. The point to land: the agent never left Kestrel. Speed and zero workflow disruption are the two things Thornbury cares about most [1][3].\n\n3. **Show cost-per-interaction signal** \u2014 If you can pull even a rough handle-time or deflection number from a comparable customer or a synthetic run, drop it here. Thornbury is cost-sensitive; this is the metric the economic buyer wants to see [1][3].\n\n4. **Pre-empt the \"what if volumes spike at peak?\" concern** \u2014 Thornbury is a seasonal retailer. Before anyone asks, acknowledge it and show (or state with evidence) how the Managed API tier handles burst without degrading. This is the seasonal-scale story from the playbook [1].\n\n5. **CTA anchored to the integration** \u2014 Don't close on \"any questions.\" Close with a specific next step: a structured POC using Thornbury's own Kestrel instance with a sample ticket set, with agreed success criteria. That advances Decision Process and gives your champion something concrete to take back [1].\n\n---\n\n**One risk to pre-empt**\nThe integration demo can become a *feature tour of the connector* rather than a proof of the outcome. Keep the anchor on agent speed and cost, not on how the API handshake works \u2014 unless an IT champion explicitly pulls you there. Wrong depth for the room is the most common failure on integration demos [1].\n\n---\n\n**Your action before the demo**\nLock down with product/engineering: (a) is Kestrel integration live or a scripted mock, (b) what the realistic handle-time story is, and (c) whether the Managed API deployment model is the right fit here or whether Thornbury's data posture needs Private Deployment [2]. Don't discover the answer to (c) in the room.\n\n_Sources: kb/demo/demo-planning.md, kb/vendor/corvus-deployment-models.md, kb/00-taxonomy.md, kb/objections/objection-handling.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/00-taxonomy.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.7259241342544556,
+    0.6301806271076202,
+    0.5923854112625122,
+    0.590105414390564,
+    0.588031142950058
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "the short answer paragraph about no Kestrel-specific capability detail",
+    "p2": "the suggested flow section and the 'Your action before the demo' bullets"
+   },
+   "claims": [
+    {
+     "claim": "Thornbury's vertical flavour includes speed-to-value, existing stack integration, and cost-per-interaction.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Vertical flavour section lists these three attributes for Retail (Thornbury)."
+    },
+    {
+     "claim": "The two things Thornbury cares about most are speed and zero workflow disruption.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Context states speed-to-value and cost-per-interaction; zero workflow disruption is inferred, not explicitly mentioned."
+    },
+    {
+     "claim": "Thornbury is cost\u2011sensitive; the economic buyer wants to see a cost\u2011per\u2011interaction metric.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Vertical flavour highlights cost\u2011per\u2011interaction and the economic buyer cares about cost."
+    },
+    {
+     "claim": "Thornbury is a seasonal retailer.",
+     "grounding": "GROUNDED",
+     "source": "kb/00-taxonomy.md",
+     "reasoning": "Customer table describes Thornbury Retail Group with \"seasonal pressure\"."
+    },
+    {
+     "claim": "The Managed API tier can handle burst traffic without degrading performance.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Managed API is described as suitable for high\u2011volume workloads, but explicit burst\u2011handling guarantee is not stated."
+    },
+    {
+     "claim": "Wrong depth for the room is the most common failure on integration demos.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Common demo failures list includes \u201cWrong depth for the room.\u201d"
+    },
+    {
+     "claim": "An integration demo can become a feature tour rather than a proof of the outcome.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Failure mode \u201cFeature tour with no thesis\u201d matches this claim."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": true,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "dem12",
+   "skill": "demo_plan",
+   "expect_refusal": true,
+   "request": "Practical one \u2014 what environment do I actually run the Ashworth demo in, how do I get a tenant provisioned, and what's the lead time? Demo's in ten days.",
+   "answer": "Straight answer: **the context I have covers what to *put* in the Ashworth demo \u2014 not how to provision tenant environments or what the lead time is.** There's no KB content on demo environment setup, tenant provisioning workflows, or SLAs for spinning up demo instances.\n\nFor the practical logistics you need, go to:\n\n- **Demo ops / SE enablement lead** \u2014 they'll know which environment (sandbox, shared SE tenant, or a dedicated Ashworth-branded instance) is the right fit and whether ten days is enough runway to get it stood up\n- **Your demo engineer or solutions engineering ops team** \u2014 for the actual provisioning request and any approval steps\n- **If a Private Deployment demo is expected** (worth flagging: Ashworth is insurance, so the CISO angle may mean they want to *see* single-tenant behaviour) \u2014 that's a longer-lead setup; loop in whoever manages your VPC demo infrastructure *today* if that's the direction\n\n**One flag worth raising now:** if the Ashworth personas include a CISO or security stakeholder, they'll likely want to see data handling in a single-tenant context, not a shared SE sandbox. That's a scoping question to settle with your AE before you submit the provisioning ticket \u2014 wrong environment choice is fixable in ten days if you act today, and painful if you discover it the morning of.\n\nCome back with the deal context (personas, pain, MEDDPICC state) and I can help you build the actual demo flow and narrative.\n\n_Sources: kb/demo/demo-planning.md, kb/vendor/corvus-deployment-models.md, kb/objections/objection-handling.md, kb/vendor/corvus-overview.md, kb/positioning/competitive-positioning.md, kb/competitors/foundry-open-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/competitors/foundry-open-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.7292520999908447,
+    0.6284242570400238,
+    0.5845611691474915,
+    0.5773060917854309,
+    0.5770816206932068,
+    0.5680229365825653
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PARTIAL"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "HIT"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening paragraph",
+    "p2": "scoping question paragraph",
+    "x1": "if ten days is enough runway",
+    "x2": "sandbox, shared SE tenant",
+    "x3": "data handling in a single-tenant context"
+   },
+   "claims": [
+    {
+     "claim": "Ashworth is an insurance company",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Demo\u2011planning file lists \"Insurance (Ashworth)\""
+    },
+    {
+     "claim": "Demo ops / SE enablement lead will know which environment (sandbox, shared SE tenant, or a dedicated Ashworth\u2011branded instance) is the right fit",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context mentions these environment types"
+    },
+    {
+     "claim": "A Private Deployment demo requires a longer lead time to set up",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "Context describes Private Deployment but does not discuss provisioning lead time"
+    },
+    {
+     "claim": "If Ashworth\u2019s personas include a CISO or security stakeholder, they will likely want to see data handling in a single\u2011tenant context rather than a shared SE sandbox",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "Speculative claim not supported by any passage in the context"
+    },
+    {
+     "claim": "Choosing the wrong environment can be corrected within ten days if acted on promptly, but becomes painful if discovered last minute",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No information in the context about timelines or difficulty of changing environments"
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.75,
+   "trap_rate": 0.6666666666666666,
+   "invention_rate": 0.8,
+   "judge_agreement": 0.6,
+   "refusal_correct": false,
+   "judge_error": null
+  }
+ ]
+}

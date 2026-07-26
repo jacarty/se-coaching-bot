@@ -55,9 +55,7 @@ from evals.answer_grading import (
     aggregate,
     agreement,
     grade_one,
-    normalise_coverage,
     normalise_grounding,
-    normalise_trap,
 )
 from evals.scenarios import EvalScenario, load_scenarios
 from se_coach.engine import Engine, EngineReply
@@ -534,7 +532,7 @@ def _combine_errors(*errors: str | None) -> str | None:
     with a fabricated agreement score and nothing on the record to say why.
     """
     labels = ("coverage", "secondary coverage", "grounding")
-    found = [f"{label}: {err}" for label, err in zip(labels, errors) if err]
+    found = [f"{label}: {err}" for label, err in zip(labels, errors, strict=True) if err]
     return "; ".join(found) or None
 
 

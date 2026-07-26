@@ -330,7 +330,7 @@ def test_the_judge_config_fingerprint_covers_prompts_and_token_budget():
     rebuilt = hashlib.sha256(
         "\n".join([aq._COVERAGE_SYSTEM, aq._GROUNDING_SYSTEM, str(aq.JUDGE_MAX_TOKENS)]).encode()
     ).hexdigest()[:12]
-    assert aq.JUDGE_CONFIG == rebuilt
+    assert rebuilt == aq.JUDGE_CONFIG
 
 
 def test_a_record_missing_judge_fields_regrades_as_worst_case():
