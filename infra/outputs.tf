@@ -32,3 +32,8 @@ output "ssm_prefix" {
   description = "SSM namespace holding the application configuration."
   value       = var.ssm_prefix
 }
+
+output "worker_failure_queue_url" {
+  description = "Worker on-failure destination. Used to verify Case 3 handling by hand (JAM-293)."
+  value       = aws_sqs_queue.worker_failures.url
+}

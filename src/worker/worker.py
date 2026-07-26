@@ -8,11 +8,15 @@ thread. The reaction tells the story at a glance: white_check_mark for a
 result, no_entry for a security rejection, grey_question for unclear intent,
 construction for a Phase 2 skill, x for a failure.
 
-Failure contract, unchanged from the skeleton but now real:
+Failure contract, all three cases now closed:
   Case 1 (this code throws): the try/finally guarantees the eyes resolve.
   Case 2 (the reply post fails): bounded retry with backoff, then a
     structured log and give up — largely unfixable from in here.
-  Case 3 (this Lambda never starts): JAM-293, descoped; a documented gap.
+  Case 3 (this Lambda never starts, times out, or is throttled past its
+    retries): nothing in this file runs, so the apology cannot come from
+    here. Lambda's on-failure destination routes the abandoned invocation
+    to SQS and the reaper (src/reaper/, infra/reaper.tf) swaps the eyes for
+    a cross and replies in-thread (JAM-293).
 
 Configuration arrives the project's standard way: model id and RBAC
 assignments from SSM under /se-coach (written by Terraform), the bot token
@@ -79,12 +83,23 @@ def _parameter(name: str) -> str:
 
 
 def _config() -> dict:
-    """Model id, KB id, RBAC assignments, rubric: fetched once per environment."""
+    """Model id, KB id, RBAC assignments, rubric: fetched once per environment.
+
+    Published whole or not at all. Assigning into `_state` field by field
+    leaves a partial dict behind when a read fails midway; the next invocation
+    then reads `if not _state` as False, skips the fetch, and dies on a
+    missing key from a path that no longer touches SSM — so one transient
+    error poisons the execution environment until Lambda recycles it. Building
+    locally and updating once means a failed load is simply not cached.
+    """
     if not _state:
-        _state["model_id"] = _parameter("inference-model-id")
-        _state["kb_id"] = _parameter("kb-id")
-        _state["assignments"] = json.loads(_parameter("rbac-assignments"))
-        _state["rubric"] = load_rubric()
+        config = {
+            "model_id": _parameter("inference-model-id"),
+            "kb_id": _parameter("kb-id"),
+            "assignments": json.loads(_parameter("rbac-assignments")),
+            "rubric": load_rubric(),
+        }
+        _state.update(config)
     return _state
 
 

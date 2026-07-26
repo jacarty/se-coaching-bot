@@ -8,6 +8,9 @@
 # described in JAM-62; a leaked receiver credential cannot touch the model,
 # the KB, or the corpus.
 #
+# A third function, the reaper, lives in reaper.tf. It is post-failure only and
+# carries the narrowest role in the project.
+#
 # Packaging: archive_file zips whatever is on disk at plan time, so
 # scripts/build_lambda.sh MUST run before terraform plan/apply, locally and in
 # CI. It stages the worker package (handler + se_coach + bundled policy
@@ -176,6 +179,18 @@ data "aws_iam_policy_document" "worker" {
     actions   = ["secretsmanager:GetSecretValue"]
     resources = [aws_secretsmanager_secret.slack_bot_token.arn]
   }
+
+  # Destination delivery runs as the SOURCE function's execution role, not as
+  # the Lambda service. Without this grant the on-failure wiring in reaper.tf
+  # fails silently: the invocation still fails, the destination still exists,
+  # and nothing is ever delivered, with no error on the worker's own logs to
+  # say why. The one permission in this policy that is about giving up rather
+  # than about doing work (JAM-293).
+  statement {
+    sid       = "SendToFailureQueueOnly"
+    actions   = ["sqs:SendMessage"]
+    resources = [aws_sqs_queue.worker_failures.arn]
+  }
 }
 
 resource "aws_iam_role_policy" "worker" {
@@ -213,7 +228,7 @@ resource "aws_lambda_function" "receiver" {
 
 resource "aws_lambda_function" "worker" {
   function_name = local.worker_name
-  description   = "Engine: retrieval, generation, MEDDPICC parse, in-thread reply. Skeleton until Step 2."
+  description   = "Engine: retrieval, generation, MEDDPICC parse, in-thread reply."
 
   role    = aws_iam_role.worker.arn
   runtime = "python3.13"
