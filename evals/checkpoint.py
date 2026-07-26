@@ -1,15 +1,27 @@
-"""Run checkpointing (JAM-290).
+"""Run checkpointing (JAM-290, extended for JAM-294).
 
 A three-model graded run is ~150 sequential model calls over ten-plus
 minutes. Without checkpointing, a throttle at minute fourteen loses all of
 it — a lesson already paid for once on a 70-question run, and not worth
 paying twice.
 
-Every completed (model, transcript) result is appended to a JSONL file as it
-lands. A re-run loads what exists and skips those calls, so an interrupted
-run resumes rather than restarts. Append-only and one line per record, so a
+Every completed (model, item) result is appended to a JSONL file as it lands.
+A re-run loads what exists and skips those calls, so an interrupted run
+resumes rather than restarts. Append-only and one line per record, so a
 process killed mid-write loses at most the record in flight; the file stays
 readable.
+
+Two caches, one per graded layer, because they key on different items and a
+shared file would make clearing one clear the other.
+
+The key is a field tuple rather than a fixed pair, because "the same item from
+the same model" is not the same result when something else about the grading
+changed. The answer-quality layer keys on both judges and on a fingerprint of
+the judge configuration — prompts and token budget — so a change to any of them
+misses the cache instead of replaying stale verdicts under the new setup's
+name. That failure produces a scorecard which is wrong rather than absent, and
+it has happened: a token-limit fix was cached straight past, and the run that
+was supposed to verify it replayed the broken one instead.
 
 The cache is a working artefact, not a result: .eval-cache/ is gitignored.
 Scorecards are the durable output.
@@ -22,18 +34,35 @@ from typing import Any
 
 CACHE_DIR = Path(".eval-cache")
 QUALIFICATION_CACHE = CACHE_DIR / "qualification.jsonl"
+ANSWER_QUALITY_CACHE = CACHE_DIR / "answer_quality.jsonl"
+
+QUALIFICATION_KEY = ("model_id", "transcript_id")
+ANSWER_QUALITY_KEY = (
+    "model_id",
+    "judge_model",
+    "secondary_judge_model",
+    "judge_config",
+    "scenario_id",
+)
 
 
-def _key(model_id: str, transcript_id: str) -> str:
-    return f"{model_id}|{transcript_id}"
+def key(*parts: str) -> str:
+    """The cache key for a set of field values, in the order the tuple gives."""
+    return "|".join(str(p) for p in parts)
 
 
-def load(path: Path | None = None) -> dict[str, dict[str, Any]]:
-    """Existing records by (model, transcript). Missing or partial file is fine.
+def load(
+    path: Path | None = None,
+    key_fields: tuple[str, ...] = QUALIFICATION_KEY,
+) -> dict[str, dict[str, Any]]:
+    """Existing records by key. Missing or partial file is fine.
 
     A truncated final line (killed mid-write) is skipped rather than fatal:
     the point of the cache is to salvage a run, so it must tolerate being
-    the casualty of the thing it is salvaging from.
+    the casualty of the thing it is salvaging from. A record missing any key
+    field is skipped for the same reason, and that also handles records
+    written before a key field existed — they cannot be matched, so they are
+    re-run rather than misread.
     """
     path = path or QUALIFICATION_CACHE
     if not path.exists():
@@ -46,7 +75,9 @@ def load(path: Path | None = None) -> dict[str, dict[str, Any]]:
             record = json.loads(line)
         except json.JSONDecodeError:
             continue
-        records[_key(record["model_id"], record["transcript_id"])] = record
+        if any(field not in record for field in key_fields):
+            continue
+        records[key(*(record[field] for field in key_fields))] = record
     return records
 
 

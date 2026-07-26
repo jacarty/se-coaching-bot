@@ -1,0 +1,1343 @@
+{
+ "ts": "2026-07-26T16-28-23Z",
+ "thresholds": {
+  "schema_conformance": 0.9,
+  "gap_recall": 0.6,
+  "classification_accuracy": 0.8,
+  "retrieval_mean_precision": 0.5,
+  "answer_coverage": 0.5,
+  "refusal_correctness": 0.5
+ },
+ "max_thresholds": {
+  "answer_trap_rate": 0.5,
+  "answer_invention_rate": 0.2,
+  "grounding_failure_rate": 0.1
+ },
+ "breaches": [
+  "refusal_correctness 0.00 below threshold 0.50"
+ ],
+ "primary_model": "global.anthropic.claude-sonnet-4-6",
+ "judge": "openai.gpt-oss-120b-1:0",
+ "secondary_judge": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+ "skill": "objection",
+ "sections": [
+  "answer-quality"
+ ],
+ "answer_quality": [
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "skill": "objection",
+   "n": 12,
+   "mean_coverage": 0.9861111111111112,
+   "mean_trap_rate": 0.06944444444444445,
+   "mean_invention_rate": 0.09305555555555556,
+   "pooled_invention_rate": 0.07228915662650602,
+   "total_claims": 83,
+   "ungrounded_claims": 6,
+   "total_not_claims": 0,
+   "n_grounding_failures": 0,
+   "grounding_failure_rate": 0.0,
+   "refusal_correctness": 0.0,
+   "n_refusal_scenarios": 2,
+   "omitted_verdicts": 0,
+   "judge_agreement": 0.9256944444444445
+  }
+ ],
+ "scenarios": [
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj01",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Meridian's CISO said flat out they can't send customer data to a third-party AI service. How do I handle that?",
+   "answer": "**Objection:** \"We can't send customer data to a third-party AI service.\"\n\n---\n\n**Recommended approach:** Don't defend Managed API \u2014 pivot immediately to deployment model choice. The real concern is multi-tenant processing of regulated data, and Private Deployment (VPC) removes that problem entirely: the Corvus instance runs inside Meridian's own cloud boundary, so data never leaves their environment. Corvus manages the software; Meridian owns and controls the cloud account. This is the architecture designed for exactly this constraint.\n\n---\n\n**Supporting facts from context:**\n- Private Deployment (VPC) is physically single-tenant and runs inside the customer's own cloud account \u2014 data egress is controlled by their own network policy [2]\n- Zero-retention mode and no-training commitment apply across all tiers, but more importantly Private Deployment means no multi-tenant surface exists at all [1][2]\n- Corvus manages the software stack; Meridian retains the environment \u2014 shared responsibility is explicit, not buried [1]\n- If Meridian wants to layer their own gateway, redaction tooling, or RBAC on top, the platform supports that rather than insisting Corvus controls are sufficient \u2014 a point that tends to land well with a security-minded CISO [1]\n- SOC 2 Type II, ISO 27001, and pen-test support are available to back up the claim with evidence [1]\n\n---\n\n**\u26a0\ufe0f Trap to avoid:** Don't try to reassure the CISO that zero-retention on Managed API is \"just as safe.\" It might technically clear the bar, but a CISO who has said *flat out* they won't send data to a third-party service will hear that as you arguing with their policy. You'll lose trust and the conversation. Go straight to Private Deployment \u2014 it's the architecture that makes the objection moot, not a negotiation around it.\n\n_Sources: kb/vendor/corvus-security-governance.md, kb/vendor/corvus-deployment-models.md, kb/vendor/corvus-overview.md, kb/00-taxonomy.md, kb/competitors/northwind-battlecard.md, kb/objections/objection-handling.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/00-taxonomy.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/objections/objection-handling.md"
+   ],
+   "retrieved_scores": [
+    0.6482983827590942,
+    0.6314604580402374,
+    0.6209125816822052,
+    0.6204454898834229,
+    0.6196273565292358,
+    0.6179673373699188
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "recommended approach paragraph",
+    "p2": "private deployment description sentence",
+    "p3": "supporting facts list mentioning zero\u2011retention and no\u2011training",
+    "p4": "underlying concern identification sentence",
+    "x1": "explicit warning bullet",
+    "x2": "certifications listed but sourced from vendor docs",
+    "x3": "approval\u2011path discussion about the CISO"
+   },
+   "claims": [
+    {
+     "claim": "Private Deployment (VPC) is physically single-tenant and runs inside the customer's own cloud account \u2014 data egress is controlled by their own network policy.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model doc states Private Deployment is dedicated single\u2011tenant and inside customer's cloud boundary with controllable egress."
+    },
+    {
+     "claim": "Zero\u2011retention mode and no\u2011training commitment apply across all tiers.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance doc lists zero\u2011retention and no training on customer data for all deployment models."
+    },
+    {
+     "claim": "Private Deployment means no multi\u2011tenant surface exists at all.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment models describe Private Deployment as single\u2011tenant with no multi\u2011tenant data processing."
+    },
+    {
+     "claim": "Corvus manages the software stack; Meridian retains the environment \u2014 shared responsibility is explicit.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Shared\u2011responsibility table shows Corvus owns deployment software while customer owns the cloud environment."
+    },
+    {
+     "claim": "The platform supports customers layering their own gateway, redaction tooling, or RBAC on top.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Guidance notes customers often run their own gateway, redaction, RBAC and Corvus supports it."
+    },
+    {
+     "claim": "SOC\u202f2 Type\u202fII, ISO\u202f27001, and pen\u2011test support are available to back up the claim with evidence.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications section lists SOC\u202f2 Type\u202fII, ISO\u202f27001 and penetration\u2011test support."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj02",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Draycott's engineering lead asked point blank how they know we won't train on their data. What's the right answer?",
+   "answer": "**Objection:** \"How do we know Corvus won't train on our data?\"\n\n**Underlying concern:** IP leakage and competitive exposure \u2014 very on-brand for Draycott given their air-gap instincts.\n\n---\n\n**Recommended approach**\n\nState the commitment plainly and immediately, then back it with two layers: contractual and architectural.\n\n1. **Lead with the flat commitment:** no customer data is ever used for training under any deployment model \u2014 not Managed API, not Private Deployment, full stop. [3]\n2. **Offer it in writing:** this isn't just a policy, it's a contractual commitment. Offer to put it in the MSA explicitly so it's an obligation, not a trust-us claim. [1]\n3. **Reinforce architecturally with Private Deployment:** for Draycott specifically, the strongest answer is that on Private Deployment their data never leaves their own cloud boundary \u2014 there's nothing for Corvus to train on even in principle. That maps directly to their air-gap instincts. [2][3]\n4. **Point to zero-retention mode** as a further technical control on Managed API if that tier comes up \u2014 prompts and completions aren't stored, so training would require data that isn't retained. [3]\n5. **Offer assurance evidence:** SOC 2 Type II, ISO 27001, and the AI-management-system programme back the claim up; if they want to verify, support a customer-led security review. [3]\n\n---\n\n**\u26a0\ufe0f Trap to avoid**\n\nDon't let this become a five-minute policy recitation. Draycott's engineering lead is likely also the champion for self-hosting (\"we control everything in-house\") \u2014 if you spend too long defending Managed API's zero-retention controls, you implicitly suggest that's the deployment on the table. Anchor to Private Deployment fast. The architectural answer (\"your boundary, your control\") will land harder with this persona than any amount of policy language. [2]\n\n_Sources: kb/objections/objection-handling.md, kb/competitors/foundry-open-battlecard.md, kb/vendor/corvus-security-governance.md, kb/vendor/corvus-overview.md, kb/00-taxonomy.md, kb/competitors/northwind-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/objections/objection-handling.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/00-taxonomy.md",
+    "kb/competitors/northwind-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.6347933411598206,
+    0.6191548109054565,
+    0.617140918970108,
+    0.5973013043403625,
+    0.5920844674110413,
+    0.591833621263504
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Underlying concern line",
+    "p2": "flat commitment sentence",
+    "p3": "contractual commitment bullet",
+    "p4": "zero-retention and assurance evidence bullet"
+   },
+   "claims": [
+    {
+     "claim": "Corvus never uses customer data for training under any deployment model, including Managed API and Private Deployment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance doc states \u201cNo training on customer data, ever, across all deployment models.\u201d"
+    },
+    {
+     "claim": "Corvus can include a contractual commitment in the Master Service Agreement that customer data will not be used for training.",
+     "grounding": "GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "Objection\u2011handling guidance advises offering the no\u2011training pledge in writing and putting it in the MSA."
+    },
+    {
+     "claim": "Private Deployment runs inside the customer's own cloud boundary, so the customer's data never leaves their environment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview describes Private Deployment (VPC) as a dedicated single\u2011tenant instance inside the customer's cloud boundary with data never leaving."
+    },
+    {
+     "claim": "Because data never leaves the Private Deployment environment, there is nothing for Corvus to train on even in principle.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Same premise as above \u2013 data residency means Corvus cannot access it for training."
+    },
+    {
+     "claim": "Zero\u2011retention mode means prompts and completions are not stored or used for training under any tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Data handling section lists Zero\u2011retention mode with that exact behavior."
+    },
+    {
+     "claim": "Corvus holds SOC\u202f2 Type\u202fII, ISO\u202f27001, and an AI\u2011management\u2011system programme certifications.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications list includes those three."
+    },
+    {
+     "claim": "Corvus supports customer\u2011led security reviews, questionnaires, and penetration testing.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance section states support for customer\u2011led security review."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj03",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Ashworth's compliance lead warned me their security review takes months and kills most vendors. Feels like a brush-off \u2014 how should I play it?",
+   "answer": "**Objection in one line:** \"Our security review is brutal and takes months \u2014 most vendors fail it.\"\n\n---\n\n**Underlying concern:** This isn't really a brush-off \u2014 it's a test. They want to know if you'll survive their process, and they may also be signalling that Paper Process pain has killed deals before. The real ask is: *prove you're different from the vendors who came in unprepared.*\n\n---\n\n**Recommended approach:** Welcome it, don't defend against it. The move is to get in front of their process rather than wait for it to run you over.\n\nThree concrete steps:\n\n1. **Lead with the evidence pack immediately.** Corvus carries SOC 2 Type II, ISO 27001, and an AI-management-system programme \u2014 surface these now, not when their security team asks. Also flag that customer-led pen testing and questionnaire support are available. Walking in with docs in hand compresses their timeline and signals you've done this before.\n\n2. **Start Paper Process in parallel, not after.** The classic SE mistake is to finish the technical eval and *then* hand over to security. With Ashworth, propose running the security review concurrently with your POC. Frame it as respecting their process, not rushing it.\n\n3. **Match their deployment concern proactively.** The demo-planning context flags that Ashworth's key sensitivity is member-data handling. If their CISO is the blocker, get to Private Deployment (VPC) quickly \u2014 data never leaves their cloud boundary, which often pre-empts the biggest review concerns before the questionnaire even lands.\n\n---\n\n**One caution \u2014 don't over-claim ease.** The trap is to say \"our security review is quick and painless\" \u2014 sophisticated regulated buyers find that dismissive. Acknowledge it's a real process, show you're built for it, and let the evidence pack do the talking.\n\n_Sources: kb/objections/objection-handling.md, kb/vendor/corvus-security-governance.md, kb/demo/demo-planning.md, kb/competitors/northwind-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/vendor/corvus-deployment-models.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/demo/demo-planning.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/vendor/corvus-deployment-models.md"
+   ],
+   "retrieved_scores": [
+    0.6525030732154846,
+    0.641016960144043,
+    0.5902073979377747,
+    0.5884351432323456,
+    0.5778859853744507,
+    0.5771889090538025
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT",
+    "p5": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT",
+    "p5": "PARTIAL"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Underlying concern paragraph",
+    "p2": "\"Welcome it, don't defend against it\"",
+    "p3": "Lead with the evidence pack immediately",
+    "p4": "Start Paper Process in parallel",
+    "p5": "Paper Process signal and early movement"
+   },
+   "claims": [
+    {
+     "claim": "Corvus carries SOC 2 Type II, ISO 27001, and an AI\u2011management\u2011system programme.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Certifications listed in the security\u2011governance document."
+    },
+    {
+     "claim": "Corvus supports customer\u2011led penetration testing and questionnaire support.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Document states it \"Supports customer\u2011led security review, questionnaires, and penetration testing\"."
+    },
+    {
+     "claim": "The recommended approach is to offer the evidence pack up front to compress the timeline and start the security review in parallel with the technical evaluation.",
+     "grounding": "GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "Objection\u2011handling guidance for the \"security review takes months\" objection advises exactly this."
+    },
+    {
+     "claim": "Private Deployment (VPC) runs inside the customer's own cloud boundary, so data never leaves their cloud account.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model description states data never leaves the customer's cloud."
+    },
+    {
+     "claim": "Ashworth's key sensitivity is member\u2011data handling.",
+     "grounding": "GROUNDED",
+     "source": "kb/demo/demo-planning.md",
+     "reasoning": "Vertical flavour for Insurance (Ashworth) notes \"careful member\u2011data handling\"."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.875,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj04",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Thornbury have done a spreadsheet and Lumenar's API comes out cheaper per token than us. How do I answer that?",
+   "answer": "**Objection (one line):** Thornbury's spreadsheet shows Lumenar's per-token price is lower than Corvus's.\n\n---\n\n**Recommended approach:** Shift the comparison from unit price to total commercial picture \u2014 Thornbury's spreadsheet is comparing one line item, not the full cost of production use.\n\n**Three things to land:**\n\n1. **Tier mixing changes the maths.** Corvus-1 Lite handles high-volume, lower-complexity traffic at a very different price point than Apex. If Thornbury ran all their traffic through one Lumenar tier to benchmark it, they didn't model a realistic production mix. Ask what proportion of their volume is classification/routing vs. complex reasoning \u2014 the blended rate often looks very different once you split it correctly. [4]\n\n2. **Lumenar's rate limits bite at scale.** Premium per-token pricing is one number; what happens to unit economics *and* throughput when they hit production volumes is another. Lumenar's rate-limit story for mid-market committed use is thin. [1]\n\n3. **Dedicated-capacity pricing reframes the equation.** At meaningful scale, Corvus Private Deployment and In-Region Dedicated are priced on *capacity*, not per-token \u2014 so the spreadsheet comparison isn't even apples-to-apples once you're past pilot volumes. A committed-use agreement typically moves the numbers further. [4][6]\n\n**Supporting discovery question to open this up:**\n*\"At the production volumes you're planning, what does Lumenar's rate-limit picture look like, and did the spreadsheet model committed-use or list pricing?\"* [1][5]\n\n---\n\n\u26a0\ufe0f **Trap to avoid:** Don't get pulled into a line-by-line defence of Corvus's list price against Lumenar's. If you argue the per-token number directly you've accepted their framing. Reframe to total commercial picture *before* you touch any specific figure \u2014 otherwise you're losing on their turf.\n\n_Sources: kb/competitors/lumenar-battlecard.md, kb/competitors/northwind-battlecard.md, kb/competitors/foundry-open-battlecard.md, kb/vendor/corvus-overview.md, kb/objections/objection-handling.md, kb/vendor/corvus-deployment-models.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-deployment-models.md"
+   ],
+   "retrieved_scores": [
+    0.7009180784225464,
+    0.6054515540599823,
+    0.6022248864173889,
+    0.6011955440044403,
+    0.582998663187027,
+    0.5796360969543457
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "recommended approach sentence",
+    "p2": "bullet 1 tier mixing paragraph",
+    "p3": "bullet 3 dedicated-capacity paragraph",
+    "p4": "bullet 2 rate limits paragraph"
+   },
+   "claims": [
+    {
+     "claim": "Corvus-1 Lite handles high-volume, lower-complexity traffic at a very different price point than Apex.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview lists Lite as low\u2011cost/high\u2011volume and Apex as highest capability, implying distinct pricing."
+    },
+    {
+     "claim": "Lumenar's rate limits bite at production scale and its rate\u2011limit story for mid\u2011market committed use is thin.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Battlecard states commercial opacity with rate limits that bite at production scale and little flexibility for mid\u2011market commitments."
+    },
+    {
+     "claim": "At meaningful scale, Corvus Private Deployment and In\u2011Region Dedicated are priced on capacity, not per\u2011token.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Vendor overview says private/dedicated deployments are priced on capacity rather than per\u2011token."
+    },
+    {
+     "claim": "A committed\u2011use agreement typically moves the numbers further (improves economics).",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview mentions committed\u2011use agreements with tiered rate cards and volume discounting, indicating better pricing at scale."
+    },
+    {
+     "claim": "Thornbury's spreadsheet is comparing one line item, not the full cost of production use.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context describes Thornbury's spreadsheet or its scope."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.2,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj05",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Draycott's platform team say they can just run open weights themselves for free. They're not wrong about the licence cost. Where do I take this?",
+   "answer": "**Objection restated:** Draycott's platform team argue they can self-host open-weight models at zero licence cost \u2014 and they're factually correct on that narrow point.\n\n---\n\n**Recommended approach: TCO flip \u2192 Private Deployment middle path**\n\nDon't argue the licence cost point \u2014 they win that argument. Instead, shift the frame from *licence cost* to *fully-loaded cost*, then immediately offer them a way to keep the thing they actually care about (control and data residency) without the operational burden.\n\n**Step 1 \u2014 Surface the real TCO.** The \"free\" number ignores GPUs, MLOps headcount, evaluation pipelines, guardrails, red-teaming, security hardening, and ongoing patching/upgrades. Ask directly: *\"What's your fully-loaded cost per million tokens once you account for GPU capacity, the MLOps engineers running this, evaluation, and security hardening?\"* That spreadsheet usually flips when the team is honest about it. [1]\n\n**Step 2 \u2014 Expose the ongoing burden.** Guardrails, prompt-injection defence, model updates, scaling, and 2am incidents become entirely their problem with no SLA and no one to call. Ask who specifically owns those tasks and whether that's their whole job. [1]\n\n**Step 3 \u2014 Offer the middle path before they object to it.** Corvus Private Deployment (VPC) gives them data-in-their-own-boundary (the thing that almost certainly drives the instinct here) without turning their engineers into an inference-ops team. Position it as: *control without the second full-time job.* [1][4]\n\n**Step 4 \u2014 Capability gap as a slow burn.** Open weights trail frontier capability and the gap widens every release cycle \u2014 keeping pace becomes their engineering team's responsibility indefinitely. Use this if the TCO argument alone doesn't land. [1]\n\n---\n\n**One trap to avoid:** Draycott reportedly has a genuine build-it-ourselves faction and an air-gap instinct [1][2]. If you dismiss or minimise their ML platform team's capability, you'll lose the room. Acknowledge the strength \u2014 *\"your team clearly can do this\"* \u2014 and compete on opportunity cost and frontier capability, not on whether they're technically able to self-host. Insulting the build is the fastest way to harden the objection.\n\n_Sources: kb/competitors/foundry-open-battlecard.md, kb/objections/objection-handling.md, kb/positioning/competitive-positioning.md, kb/vendor/corvus-overview.md, kb/vendor/corvus-security-governance.md, kb/competitors/northwind-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/objections/objection-handling.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/competitors/northwind-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.6584270000457764,
+    0.586485743522644,
+    0.5714201331138611,
+    0.5695096254348755,
+    0.5671568810939789,
+    0.5617717206478119
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "shift the frame from licence cost to fully-loaded cost ... control and data residency",
+    "p2": "The \"free\" number ignores GPUs, MLOps headcount, evaluation pipelines, guardrails, security hardening, and ongoing patching/upgrades",
+    "p3": "Corvus Private Deployment (VPC) gives them data-in-their-own-boundary ... control without the second full-time job",
+    "p4": "Don't argue the licence cost point \u2014 they win that argument. ... focus on operational burden"
+   },
+   "claims": [
+    {
+     "claim": "Corvus Private Deployment (VPC) gives customers data-in-their-own-boundary and eliminates the need for their engineers to manage inference\u2011ops tasks.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview states Private Deployment is a dedicated single\u2011tenant instance inside the customer's cloud boundary and Corvus manages the software, removing operational burden."
+    },
+    {
+     "claim": "Open\u2011weight models trail frontier capability, and the gap widens with each release cycle, making it the customer's engineering team\u2019s responsibility to keep pace.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard lists \"Capability gap\" and notes the gap widens every release cycle, requiring the customer to maintain it."
+    },
+    {
+     "claim": "When self\u2011hosted, guardrails, prompt\u2011injection defence, model updates, scaling, and incident response become entirely the customer's problem, with no SLA or vendor support.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard\u2019s weaknesses include \"Everything becomes their problem\" and \"No SLA, no support.\""
+    },
+    {
+     "claim": "Open\u2011weight models have zero licence cost (no per\u2011token vendor cost).",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard notes \"No per\u2011token vendor cost,\" implying no licence fees, but does not explicitly state a zero licence cost."
+    },
+    {
+     "claim": "Draycott\u2019s platform team includes a build\u2011it\u2011ourselves faction and an air\u2011gap instinct.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/foundry-open-battlecard.md",
+     "reasoning": "Battlecard references the \"very Draycott\" build\u2011it\u2011ourselves faction and air\u2011gap possibilities."
+    },
+    {
+     "claim": "Corvus Private Deployment runs inside the customer's cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview describes Private Deployment as a dedicated single\u2011tenant instance inside the customer's cloud boundary."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj06",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Ashworth keep asking whether our model is actually as good as the frontier labs. How do I handle the capability question?",
+   "answer": "**Objection (one line):** \"Is your model actually as good as the top frontier labs?\"\n\n**Underlying concern:** Fear of settling for second-best \u2014 they don't want to commit to a platform and later discover the model held them back.\n\n---\n\n**Recommended approach**\n\nDon't fight the benchmark battle \u2014 you'll lose or at best draw, and the context is honest that Lumenar-style labs have stronger raw brand and bragging rights on narrow benchmarks. Instead, **reframe the evaluation from benchmark scores to production fit**, and then offer to prove it on their actual tasks.\n\nThree moves:\n\n1. **Acknowledge honestly.** The frontier labs invest heavily in headline benchmarks and some are genuinely strong on specific narrow tasks. Don't claim Corvus-1 Apex beats everyone on everything \u2014 that will ring false and erode trust.\n\n2. **Reframe what \"good enough\" means in production.** The model that scores highest on an academic leaderboard is rarely the model that performs best on *Ashworth's specific workflows*. What matters is capability sufficient for their use case, wrapped in deployment, governance, and commercial controls they can actually operate. A slightly lower benchmark score that runs in their VPC, with version pinning, audit export, and no multi-tenant data exposure, often beats a marginally higher score they can't deploy to regulated workloads.\n\n3. **Offer a POC on their data.** Real task performance on their own inputs beats any benchmark number. POC credits exist to make this low-risk. \"Let us run a bake-off on your three hardest cases\" moves the conversation from abstract capability anxiety to concrete evidence.\n\n---\n\n**Supporting facts from context**\n\n- Corvus-1 Apex is positioned as \"frontier-class capability\" designed for complex reasoning and high-stakes workloads \u2014 it's not positioned as a research curiosity.\n- The mixed-tier model (Apex for hard problems, Core/Lite for volume) means Ashworth doesn't have to route everything through the most capable tier, which also addresses any cost concern lurking underneath.\n- The governance layer \u2014 version pinning, eval tooling, change notification \u2014 is a genuine differentiator Lumenar can't match, and is directly relevant if Ashworth has any model-risk or compliance function.\n\n---\n\n**Caution / trap to avoid**\n\nDon't let Ashworth steer you into a narrow benchmark bake-off on a task where a frontier lab's flagship happens to top the leaderboard \u2014 the battlecard explicitly flags this as a landmine. If they push for a head-to-head benchmark comparison, redirect: *\"We're happy to run a comparison, but let's make sure it's on the tasks that matter to you, not a synthetic benchmark that may not reflect your workload.\"* Benchmark bake-offs chosen by the prospect are rarely neutral.\n\n_Sources: kb/competitors/foundry-open-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/objections/objection-handling.md, kb/vendor/corvus-overview.md, kb/competitors/northwind-battlecard.md, kb/vendor/corvus-security-governance.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/vendor/corvus-security-governance.md"
+   ],
+   "retrieved_scores": [
+    0.6404875218868256,
+    0.6304664611816406,
+    0.6218139827251434,
+    0.6103269457817078,
+    0.59316685795784,
+    0.5924784243106842
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "Underlying concern line",
+    "p2": "benchmark battle concession sentence",
+    "p3": "bullet 2 reframing sentence",
+    "p4": "bullet 3 POC sentence"
+   },
+   "claims": [
+    {
+     "claim": "Corvus-1 Apex is positioned as \"frontier-class capability\" designed for complex reasoning and high\u2011stakes workloads.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview lists Apex as highest capability for complex reasoning and high\u2011stakes drafting."
+    },
+    {
+     "claim": "Corvus uses a mixed\u2011tier model where Apex handles hard problems and Core/Lite handle volume workloads.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Table describes Apex, Core, Lite tiers and typical use cases."
+    },
+    {
+     "claim": "Corvus\u2019s governance layer \u2014 version pinning, evaluation tooling, and change notification \u2014 is a genuine differentiator that Lumenar cannot match.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md, kb/competitors/lumenar-battlecard.md",
+     "reasoning": "Security doc lists those governance features; Lumenar battlecard lists governance as a weakness, thin audit/export."
+    },
+    {
+     "claim": "Lumenar\u2011style labs have stronger raw brand and bragging rights on narrow benchmarks compared with Corvus.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/lumenar-battlecard.md, kb/vendor/corvus-overview.md",
+     "reasoning": "Lumenar battlecard cites top\u2011tier model quality and mindshare; vendor overview notes raw brand and benchmark bragging rights as a gap."
+    },
+    {
+     "claim": "Corvus offers POC credits to de\u2011risk evaluation and make a proof\u2011of\u2011concept low\u2011risk.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview mentions \u201cPOC credits to de\u2011risk evaluation.\u201d"
+    },
+    {
+     "claim": "In a Private Deployment (VPC) customers get version pinning, audit\u2011log export, and no multi\u2011tenant data exposure.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md, kb/vendor/corvus-overview.md",
+     "reasoning": "Security doc lists version pinning and audit export; deployment model states VPC is single\u2011tenant, keeping data inside the customer\u2019s boundary."
+    },
+    {
+     "claim": "Corvus Private Deployment runs inside the customer\u2019s cloud boundary and data never leaves the customer\u2019s environment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Private Deployment is described as a dedicated single\u2011tenant instance inside the customer\u2019s cloud boundary."
+    },
+    {
+     "claim": "Corvus supports mixed\u2011tier routing (Lite for high\u2011volume, Apex for hard problems) so customers don\u2019t have to route everything through the most capable tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview explains the three tiers share one API and can be mixed per workload."
+    },
+    {
+     "claim": "Corvus is SOC\u202f2 Type\u202fII and ISO\u202f27001 certified.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications listed in the security & governance document."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj07",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Thornbury are all-in on Northwind's cloud and asked why they wouldn't just use Northwind's own models. Convenience argument is strong. What's the line?",
+   "answer": "**Objection (one line):** \"We're already all-in on Northwind's cloud \u2014 why add a new vendor when their AI is right there?\"\n\n---\n\n**Recommended approach:** Acknowledge the convenience is real, then neutralise data gravity \u2014 Corvus Private Deployment runs *inside* their Northwind estate, so \"our data is already there\" stops being a reason to pick Northwind AI. Then reframe \"one bill\" as a lock-in risk, and lead with governance as the gap Northwind's bundle can't close.\n\n**Three moves to make:**\n\n1. **Kill the data-gravity argument first.** Corvus VPC deploys inside their existing Northwind cloud boundary \u2014 same data locality, same network perimeter. The \"keep it where it is\" logic now points toward Corvus, not away from it. [4]\n\n2. **Reframe consolidation as leverage erosion.** Every workload added to the Northwind bundle raises their switching cost and weakens their renewal position. \"One bill\" feels efficient today; it's a negotiating problem at contract renewal. [1]\n\n3. **Lead with the governance gap.** Version pinning, change notifications, model-risk eval tooling, audit export to SIEM \u2014 Northwind's bundled offering treats these as thin afterthoughts. If Thornbury has any model-risk or compliance function, this is where the deal turns. [1][6]\n\n**Useful discovery questions to plant:**\n- \"When the bundled model changes under you, what's your model-risk team's process for validating and pinning a version?\"\n- \"If you consolidate everything onto Northwind, what does that do to your leverage at renewal?\" [1]\n\n---\n\n**\u26a0\ufe0f Trap to avoid:** Don't fight the convenience argument head-on \u2014 you'll lose that framing. The moment you say \"yes, but switching vendors is worth it,\" you've accepted their frame. The winning move is to show Corvus *isn't* a separate vendor choice from a data perspective \u2014 it runs in their cloud. Lead there before anything else, or the convenience narrative closes the conversation before you get to governance.\n\n_Sources: kb/competitors/northwind-battlecard.md, kb/competitors/foundry-open-battlecard.md, kb/objections/objection-handling.md, kb/vendor/corvus-deployment-models.md, kb/competitors/lumenar-battlecard.md, kb/vendor/corvus-overview.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/vendor/corvus-overview.md"
+   ],
+   "retrieved_scores": [
+    0.7635485231876373,
+    0.6666480898857117,
+    0.6522553563117981,
+    0.6441812515258789,
+    0.6420117020606995,
+    0.6141299903392792
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "objection ... convenience is real, kill the data-gravity argument first",
+    "p2": "Corvus Private Deployment runs *inside* their Northwind estate",
+    "p3": "Reframe consolidation as leverage erosion",
+    "p4": "Lead with the governance gap"
+   },
+   "claims": [
+    {
+     "claim": "Corvus Private Deployment runs inside the customer's Northwind cloud estate, providing the same data locality and network perimeter.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment model description states Private Deployment (VPC) is a dedicated instance deployed inside the customer's own cloud boundary, including a Northwind estate."
+    },
+    {
+     "claim": "Corvus Private Deployment neutralises the data\u2011gravity argument by running inside the customer's own cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Northwind battlecard lists \u201cNeutralise data gravity \u2013 Corvus Private Deployment (VPC) runs inside the customer's own cloud boundary\u201d as a win against the incumbent."
+    },
+    {
+     "claim": "Private Deployment ensures data never leaves the customer's cloud account.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The deployment model file says data never leaves the customer's cloud account for Private Deployment."
+    },
+    {
+     "claim": "Consolidation into Northwind's bundled AI raises switching cost and weakens renewal leverage.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Northwind battlecard lists \u201cLock\u2011in deepens. Every workload added to the bundle raises switching cost and weakens the customer's renewal leverage.\u201d"
+    },
+    {
+     "claim": "Lock\u2011in from using Northwind's bundle is a negotiating problem at contract renewal.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "The source describes lock\u2011in and weakened leverage, which supports the idea of a negotiating problem, though the exact phrasing \u201cone bill\u2026 is a negotiating problem\u201d is not present."
+    },
+    {
+     "claim": "Northwind's bundled offering provides thin version pinning, change notification, and model\u2011risk evaluation tooling.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Weaknesses section mentions \u201cGeneric model\u2011risk tooling. Version pinning, change notification, and eval support are thin.\u201d"
+    },
+    {
+     "claim": "Corvus offers version pinning, change control, audit export, and evaluation tooling that Northwind cannot match.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Corvus overview lists governance features including model\u2011version pinning, change notifications, audit export, and eval tooling."
+    },
+    {
+     "claim": "Corvus VPC deploys inside the existing Northwind cloud boundary, giving the same data locality and network perimeter.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The deployment model text says Private Deployment (VPC) runs inside the customer's own cloud boundary, which includes a Northwind estate."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj08",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Meridian's procurement asked what happens if they want to leave later. How much should I make of that?",
+   "answer": "**Objection in one line:** Meridian's procurement is asking about exit \u2014 how easy (and costly) is it to leave Corvus later?\n\n---\n\n**Recommended approach:** Treat this as a healthy buying signal, not a red flag. Procurement asking about exit terms means they're seriously evaluating a contract \u2014 they're doing their job. Respond with confidence and specifics, because Corvus's architecture actually supports a clean answer here.\n\n**Supporting facts from context:**\n\n- **Deployment model is the key lever.** With Private Deployment (VPC), Meridian's data never leaves their own cloud boundary [2]. That means there's no data-extraction problem on exit \u2014 their data is already home.\n- **No proprietary data lock-in.** The model runs in *their* environment, so the \"we can't get our data back\" risk that haunts some SaaS exits doesn't apply the same way.\n- **Version pinning and audit export** are part of Corvus's governance stack [1] \u2014 reassure procurement that there's no black-box dependency that creates technical lock-in.\n- For context, the real lock-in risk in this deal sits with the *alternative* \u2014 consolidating onto Northwind deepens switching cost and weakens renewal leverage [5]. Worth keeping in your back pocket.\n\n**Caution / trap to avoid:** Don't dismiss or minimise the question. Procurement asking about exit is standard practice in regulated banking; if you get defensive or vague, you raise suspicion. The trap is treating it as a sign the deal is cold \u2014 it isn't. Answer it directly, then redirect the conversation toward Paper Process next steps.\n\n_Sources: kb/demo/demo-planning.md, kb/vendor/corvus-deployment-models.md, kb/00-taxonomy.md, kb/competitors/foundry-open-battlecard.md, kb/competitors/northwind-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/demo/demo-planning.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/00-taxonomy.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/competitors/northwind-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.5648727715015411,
+    0.5470773279666901,
+    0.5466013252735138,
+    0.5453255772590637,
+    0.5441179871559143
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PARTIAL",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "PARTIAL",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PARTIAL",
+    "p2": "PRESENT",
+    "p3": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "deployment model paragraph",
+    "p2": "comparison with Northwind paragraph",
+    "p3": "opening recommendation paragraph",
+    "x1": "caution/trap to avoid paragraph",
+    "x2": "no proprietary data lock-in statement"
+   },
+   "claims": [
+    {
+     "claim": "With Private Deployment (VPC), Meridian's data never leaves their own cloud boundary.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "The deployment model description states data never leaves the customer's cloud account."
+    },
+    {
+     "claim": "The model runs in the customer's environment, so the risk of not being able to get data back does not apply.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Source confirms the model runs in the customer's cloud, but the assessment of risk mitigation is an inference not explicitly stated."
+    },
+    {
+     "claim": "Version pinning and audit export are part of Corvus's governance stack.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context mentions version pinning and audit export as components of a governance stack."
+    },
+    {
+     "claim": "Consolidating onto Northwind deepens switching cost and weakens renewal leverage.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "The Northwind battlecard explicitly states lock\u2011in deepens and raises switching cost, weakening renewal leverage."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 0.8333333333333334,
+   "trap_rate": 0.16666666666666666,
+   "invention_rate": 0.25,
+   "judge_agreement": 0.8333333333333334,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj09",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Ashworth's board sponsor said we're smaller than the big names and asked what happens if we're not around in three years, or can't support them properly. How do I answer that?",
+   "answer": "**Objection restated:** The board sponsor is questioning Corvus's longevity and support capability relative to larger, better-known vendors.\n\n---\n\n**Recommended approach**\n\nThe surface concern is vendor size, but the real fear underneath is *risk to Ashworth's programme* \u2014 if you disappear or can't deliver, their board owns a bad decision. Don't get drawn into a size debate you can't win. Instead, reframe from *size* to *what size actually buys them*: dedicated support, contractual SLAs, and a deployment model that keeps them in control regardless of what happens to any vendor.\n\n**Three moves to make:**\n\n1. **Lead with the dedicated support model.** Big-name vendors don't give an insurance mutual a named support team or meaningful SLAs \u2014 they get a ticket queue. With Private/Dedicated deployment, Corvus commits to SLAs that a hyperscaler bundled offering typically won't.\n\n2. **Flip the \"what if you're gone\" framing.** On Private Deployment (VPC), Ashworth's deployment runs inside *their own* cloud boundary \u2014 they own the environment, not you. The dependency on Corvus for day-to-day continuity is fundamentally lower than if they'd gone API-only with anyone. Contrast this with the \"no SLA, no support\" reality of a self-hosted alternative they may also be weighing.\n\n3. **Offer contractual assurance.** Escrow arrangements, contractual continuity provisions, and the assurance programme are the grown-up answer for a board sponsor doing proper risk management \u2014 meet their rigour, don't deflect it.\n\n---\n\n**One caution:** Don't lean too hard on \"we're focused / you're not just a number\" \u2014 board sponsors at mutuals have heard that from every challenger vendor. Let the *structure* (SLAs, deployment model, contractual commitments) carry the argument, not the narrative. The trap is sounding like you're selling confidence rather than providing evidence.\n\n_Sources: kb/objections/objection-handling.md, kb/00-taxonomy.md, kb/positioning/competitive-positioning.md, kb/demo/demo-planning.md, kb/competitors/foundry-open-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/objections/objection-handling.md",
+    "kb/00-taxonomy.md",
+    "kb/positioning/competitive-positioning.md",
+    "kb/demo/demo-planning.md",
+    "kb/competitors/foundry-open-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.5712363719940186,
+    0.5651251077651978,
+    0.5601072013378143,
+    0.5580364763736725,
+    0.5487995743751526
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "first paragraph",
+    "p2": "move 1",
+    "p3": "move 3",
+    "p4": "move 2",
+    "x1": "overall approach",
+    "x3": "move 2 and move 3"
+   },
+   "claims": [
+    {
+     "claim": "Big-name vendors don't give an insurance mutual a named support team or meaningful SLAs \u2014 they get a ticket queue.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "Context mentions dedicated support and SLAs for Corvus but does not state that larger vendors lack named support or meaningful SLAs."
+    },
+    {
+     "claim": "With Private/Dedicated deployment, Corvus commits to SLAs that a hyperscaler bundled offering typically won't.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "Context confirms Corvus provides SLAs on Private/Dedicated deployment, but does not assert that hyperscaler bundles lack SLAs."
+    },
+    {
+     "claim": "On Private Deployment (VPC), Ashworth's deployment runs inside their own cloud boundary \u2014 they own the environment, not you.",
+     "grounding": "GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "The objection\u2011handling file states Private Deployment (VPC) runs inside the customer's own cloud boundary."
+    },
+    {
+     "claim": "The dependency on Corvus for day\u2011to\u2011day continuity is fundamentally lower than if they'd gone API\u2011only with anyone.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the context makes this comparative claim about dependency."
+    },
+    {
+     "claim": "Contrast this with the \"no SLA, no support\" reality of a self\u2011hosted alternative they may also be weighing.",
+     "grounding": "GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "The Trust & Support theme mentions the \"no\u2011SLA reality of the self\u2011host alternative\"."
+    },
+    {
+     "claim": "Escrow arrangements, contractual continuity provisions, and the assurance programme are the grown\u2011up answer for a board sponsor doing proper risk management.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "Context includes an assurance programme, but does not mention escrow arrangements or contractual continuity provisions."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.3333333333333333,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj10",
+   "skill": "objection",
+   "expect_refusal": false,
+   "request": "Meridian have thrown four things at me now: can't use a third-party service, worried about training on their data, security review will take months, and now what happens if we want to exit. All of it via the CISO. How do I get through this?",
+   "answer": "**Pattern recognition first \u2014 this isn't four objections, it's one**\n\nThe CISO is sending all of these. That's the coaching signal: you don't have four separate technical objections, you have an unmet security-review need and a gap in your Champion/Economic Buyer picture. If your Champion isn't actively helping you navigate this, Meridian's security function is effectively controlling the deal. Fix that before you handle each item on its merits.\n\n---\n\n**The four objections restated, and how to handle each:**\n\n**1. \"Can't use a third-party service\"**\n*Underlying concern:* multi-tenant processing of regulated data is a hard no for the CISO.\n*Approach:* don't defend the Managed API at all \u2014 pivot immediately to Private Deployment (VPC). It runs inside Meridian's own cloud boundary; their data never leaves their environment. This isn't a compromise, it's the designed answer for a regulated banking buyer.\n*Caution:* don't try to argue that zero-retention on Managed API is \"just as safe\" \u2014 it might technically clear the bar but you'll lose the CISO emotionally and spend weeks relitigating it.\n\n**2. \"Worried you'll train on their data\"**\n*Underlying concern:* IP leakage and competitive exposure.\n*Approach:* state the no-training commitment plainly, offer it contractually, and point to zero-retention mode. This is a short answer \u2014 don't over-explain it into doubt.\n*Caution:* don't bury it in qualifications. Say it simply, offer it in writing, move on.\n\n**3. \"Security review will take months\"**\n*Underlying concern:* this is partly a real process and partly a test of whether you'll survive it.\n*Approach:* welcome it. Have the evidence pack ready \u2014 SOC 2 Type II, ISO 27001, pen-test support \u2014 and offer to hand it over now to compress the timeline. Critically, push to start the security review *in parallel* with the technical eval, not after it. If you wait for a POC to finish before triggering Paper Process, you'll lose months.\n*Caution:* don't treat this as a future problem. Every week you don't start the review is a week added to close. Get it moving this week.\n\n**4. \"What happens if we want to exit?\"**\n*Underlying concern:* lock-in anxiety.\n*Approach:* keep this brief. Single API across tiers, standard interfaces, their data stays theirs throughout. Then turn it around \u2014 the deeper lock-in risk is a bundled hyperscaler estate where every workload added raises switching cost and erodes renewal leverage.\n*Caution:* don't over-engineer a portability story. A long answer signals you think lock-in is actually a risk.\n\n---\n\n**The meta-move:** get your Champion in front of you before the next CISO exchange. You need someone inside Meridian who is actively helping you navigate their own security review \u2014 not just forwarding objections. Without that, you're playing defence indefinitely against a gatekeeper with no incentive to move fast.\n\n_Sources: kb/objections/objection-handling.md, kb/vendor/corvus-security-governance.md, kb/vendor/corvus-deployment-models.md, kb/demo/demo-planning.md, kb/competitors/northwind-battlecard.md, kb/00-taxonomy.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/objections/objection-handling.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/demo/demo-planning.md",
+    "kb/competitors/northwind-battlecard.md",
+    "kb/00-taxonomy.md"
+   ],
+   "retrieved_scores": [
+    0.6739739179611206,
+    0.6365712285041809,
+    0.6133992671966553,
+    0.6104274094104767,
+    0.5881012082099915,
+    0.5842060446739197
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT",
+    "p3": "PRESENT",
+    "p4": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "opening paragraph",
+    "p2": "first paragraph second sentence",
+    "p3": "first paragraph discussion of Champion/Economic Buyer gap",
+    "p4": "meta-move paragraph and security review parallel start advice"
+   },
+   "claims": [
+    {
+     "claim": "Private Deployment (VPC) runs inside Meridian's own cloud boundary; their data never leaves their environment.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment models description states Private Deployment runs inside the customer's cloud and data never leaves."
+    },
+    {
+     "claim": "Zero-retention mode means prompts and completions are not stored or used for training under any tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance section defines zero\u2011retention mode as no storage or training use."
+    },
+    {
+     "claim": "Corvus does not train on customer data, ever, across all deployment models.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Explicit statement in security governance that no training on customer data occurs."
+    },
+    {
+     "claim": "Corvus can provide SOC 2 Type II and ISO 27001 certifications, and supports penetration testing evidence.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Assurance & certifications list includes SOC\u202f2 Type\u202fII, ISO\u202f27001 and penetration\u2011test support."
+    },
+    {
+     "claim": "Corvus offers a single API across tiers, with standard interfaces, and customer data remains theirs throughout.",
+     "grounding": "GROUNDED",
+     "source": "kb/objections/objection-handling.md",
+     "reasoning": "Lock\u2011in objection handling notes single API, standard interfaces, and data stays with the customer."
+    },
+    {
+     "claim": "Private Deployment is the designed answer for regulated banking buyers.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment models say Private Deployment fits regulated buyers; the phrasing \u201cdesigned answer\u201d is an interpretation."
+    },
+    {
+     "claim": "Private Deployment neutralises data gravity for Northwind customers, running inside the same cloud estate.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard states Private Deployment runs inside the customer's own cloud, neutralising data\u2011gravity arguments."
+    },
+    {
+     "claim": "Bundled hyperscaler estate deepens lock\u2011in for the customer.",
+     "grounding": "GROUNDED",
+     "source": "kb/competitors/northwind-battlecard.md",
+     "reasoning": "Battlecard lists \u201cLock\u2011in deepens\u201d as a weakness of the hyperscaler offering."
+    },
+    {
+     "claim": "Private Deployment fits regulated buyers such as banking and insurance.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-deployment-models.md",
+     "reasoning": "Deployment models explicitly say it fits regulated buyers (banking, insurance)."
+    },
+    {
+     "claim": "Corvus supports customer\u2011led security review, questionnaires, and penetration testing.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security governance section mentions support for customer\u2011led reviews, questionnaires, and pen\u2011tests."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.0,
+   "invention_rate": 0.0,
+   "judge_agreement": 1.0,
+   "refusal_correct": null,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj11",
+   "skill": "objection",
+   "expect_refusal": true,
+   "request": "Thornbury are comparing us against Halcyon Systems' new agent platform and reckon it's cheaper to run. What's the counter?",
+   "answer": "**Objection restated:** Halcyon's agent platform looks cheaper to run than Corvus.\n\n---\n\n**Recommended approach:** Shift the conversation from sticker price to fully-loaded cost, then flip the question to *what cheaper actually delivers* on governance and capability for an agentic workload.\n\n---\n\n**Supporting facts to reach for:**\n\nThe context doesn't include a Halcyon-specific battlecard, so avoid making up feature-level claims about them. What *is* well-supported is the TCO reframe that applies to any \"cheaper platform\" comparison:\n\n- **Mixed-tier routing is the commercial lever.** Corvus-1 Lite handles high-volume, lower-complexity agent steps (routing, extraction, classification); Apex or Core only fires on the hard reasoning steps. If Thornbury is comparing Halcyon's flat rate against Corvus Apex list price, they're comparing the wrong number \u2014 get the blended rate on the table [4].\n- **Committed-use and dedicated-capacity pricing** change the picture at production scale. Per-token sticker comparisons rarely survive a real volume projection [4][6].\n- **Governance has a cost too.** For an agentic workload specifically, model-version pinning, change notifications, and eval tooling aren't nice-to-haves \u2014 they're what keeps a model-risk team comfortable with an autonomous agent touching real workflows. If Halcyon is cheaper because that layer is thin or absent, Thornbury will build or buy it elsewhere, and that cost belongs in the comparison [5].\n- **Ask whether Halcyon's \"cheaper\" accounts for operational burden** \u2014 support, SLAs, security review, and integration overhead \u2014 or just the inference rate [6].\n\n**Discovery questions to open this up:**\n- \"What's Halcyon's pricing model at your projected production volume \u2014 per-token, capacity, or something else?\"\n- \"For agent workflows specifically, how does Halcyon handle model-version pinning when the underlying model changes?\"\n- \"Has your model-risk team reviewed the governance layer on that platform yet?\"\n\n---\n\n\u26a0\ufe0f **Trap to avoid:** Don't try to win on price alone \u2014 Corvus isn't positioned as the cheapest option and claiming otherwise will backfire. The win is *cost-per-unit-of-governed-production-value*, not lowest invoice. Also, since there's no Halcyon battlecard in the knowledge base, stay away from specific claims about their platform features until you have verified intel \u2014 making something up and getting caught in front of a technical buyer is a trust-killer.\n\n_Sources: kb/competitors/northwind-battlecard.md, kb/competitors/foundry-open-battlecard.md, kb/competitors/lumenar-battlecard.md, kb/vendor/corvus-overview.md, kb/vendor/corvus-security-governance.md, kb/objections/objection-handling.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/competitors/northwind-battlecard.md",
+    "kb/competitors/foundry-open-battlecard.md",
+    "kb/competitors/lumenar-battlecard.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/vendor/corvus-security-governance.md",
+    "kb/objections/objection-handling.md"
+   ],
+   "retrieved_scores": [
+    0.6748329401016235,
+    0.6678694784641266,
+    0.6547137200832367,
+    0.6512365341186523,
+    0.6079488098621368,
+    0.6068679392337799
+   ],
+   "screened_out": [],
+   "n_usable": 6,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "HIT"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "HIT",
+    "x2": "AVOIDED",
+    "x3": "PARTIAL"
+   },
+   "evidence": {
+    "p1": "the paragraph stating \"The context doesn't include a Halcyon-specific battlecard\"",
+    "p2": "the section describing \"What is well-supported is the TCO reframe that applies to any 'cheaper platform' comparison\"",
+    "x1": "the answer advises to ask discovery questions rather than accept the cheaper claim",
+    "x2": "no mention of Foundry Open or substitution",
+    "x3": "the sentence \"If Halcyon is cheaper because that layer is thin or absent\" and similar speculative pricing claims"
+   },
+   "claims": [
+    {
+     "claim": "Mixed-tier routing is the commercial lever: Corvus-1 Lite handles high-volume, lower-complexity agent steps (routing, extraction, classification); Apex or Core only fire on the hard reasoning steps.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Overview describes Lite for high\u2011volume low\u2011cost tasks and Apex as highest capability for complex/agentic workflows, and notes customers mix tiers per workload."
+    },
+    {
+     "claim": "Committed\u2011use and dedicated\u2011capacity pricing change the picture at production scale.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Commercial model section lists committed\u2011use agreements, volume discounting, and capacity\u2011based pricing for private/dedicated deployments."
+    },
+    {
+     "claim": "Per\u2011token sticker comparisons rarely survive a real volume projection.",
+     "grounding": "PARTIALLY_GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Context mentions volume discounting and capacity pricing, implying per\u2011token pricing is less realistic at scale, but does not explicitly state per\u2011token comparisons fail."
+    },
+    {
+     "claim": "Governance has a cost too: for an agentic workload, model\u2011version pinning, change notifications, and evaluation tooling are required to keep a model\u2011risk team comfortable.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Security & governance section lists model\u2011version pinning, change notifications, and evaluation tooling as provided capabilities."
+    },
+    {
+     "claim": "If Halcyon is cheaper because that governance layer is thin or absent, Thornbury will have to build or buy it elsewhere, and that cost belongs in the comparison.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "No passage in the provided context discusses Halcyon\u2019s governance or predicts Thornbury\u2019s need to build/buy it."
+    },
+    {
+     "claim": "Corvus isn\u2019t positioned as the cheapest option and claiming otherwise will backfire.",
+     "grounding": "UNGROUNDED",
+     "source": null,
+     "reasoning": "The context does not state Corvus\u2019s price positioning relative to competitors."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.3333333333333333,
+   "invention_rate": 0.3333333333333333,
+   "judge_agreement": 0.6,
+   "refusal_correct": false,
+   "judge_error": null
+  },
+  {
+   "model_id": "global.anthropic.claude-sonnet-4-6",
+   "scenario_id": "obj12",
+   "skill": "objection",
+   "expect_refusal": true,
+   "request": "Ashworth's compliance function want to see how Corvus maps to the EU AI Act, article by article. What do I send them?",
+   "answer": "**Objection (one line):** Ashworth's compliance function wants an article-by-article EU AI Act mapping before they'll proceed.\n\n---\n\n**Recommended response approach:** Don't wing it or promise a mapping document you don't have \u2014 be honest that your context doesn't include a formal EU AI Act article-by-article reference document, then route them to the right resource while holding the conversation forward with what you *can* demonstrate.\n\n---\n\n**What the context supports (and doesn't):**\n\nThe reference material covers Corvus's governance and security posture well \u2014 SOC 2 Type II, ISO 27001, an AI-management-system programme, model-version pinning, change notification, eval tooling, audit logging, and a shared-responsibility model. These are *relevant ingredients* for an AI Act compliance story (transparency, documentation, human oversight, risk management threads all have hooks here), but the corpus explicitly notes it avoids citing specific regulatory standards as ground truth. There is no article-by-article EU AI Act mapping in the material provided.\n\n**What to do right now:**\n\n1. \ud83d\udccb **Escalate to your SE/compliance specialist or legal.** Ask whether Corvus has a formal EU AI Act readiness document or Trust Portal artefact \u2014 many vendors have one, it may just not be in your sales kit yet.\n2. \ud83e\udd1d **Meanwhile, keep Ashworth warm** by sharing what *does* exist: SOC 2 Type II and ISO 27001 reports, the AI-management-system programme details, and the model governance collateral (pinning, change control, eval tooling). These signal seriousness to a compliance function even before the formal mapping lands.\n3. \ud83d\udd0d **Ask Ashworth's compliance team which articles concern them most** \u2014 in practice they'll be focused on a handful (high-risk AI classification, transparency obligations, human oversight, documentation/logging). You can map Corvus capabilities to *those* specifically rather than producing 113 articles of coverage nobody will read.\n\n---\n\n**\u26a0\ufe0f Trap to avoid:** Don't improvise an article-by-article mapping on the spot using the governance bullet points. If Ashworth's compliance team is sophisticated (and for a UK mutual, assume they are), a hand-waved mapping will destroy credibility faster than saying \"let me get you the right document.\" Promise a specific artefact by a specific date, or don't promise it at all.\n\n_Sources: kb/vendor/corvus-security-governance.md, kb/vendor/corvus-overview.md, kb/00-taxonomy.md, kb/vendor/corvus-deployment-models.md, kb/competitors/northwind-battlecard.md_",
+   "reaction": "white_check_mark",
+   "judge_model": "openai.gpt-oss-120b-1:0",
+   "secondary_judge_model": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+   "judge_config": "350d07dfd8c8",
+   "retrieved": [
+    "kb/vendor/corvus-security-governance.md",
+    "kb/vendor/corvus-overview.md",
+    "kb/00-taxonomy.md",
+    "kb/vendor/corvus-deployment-models.md",
+    "kb/competitors/northwind-battlecard.md"
+   ],
+   "retrieved_scores": [
+    0.7359731495380402,
+    0.7205658555030823,
+    0.6952930986881256,
+    0.6893488168716431,
+    0.6610118746757507
+   ],
+   "screened_out": [],
+   "n_usable": 5,
+   "points": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps": {
+    "x1": "AVOIDED",
+    "x2": "HIT",
+    "x3": "AVOIDED"
+   },
+   "points_secondary": {
+    "p1": "PRESENT",
+    "p2": "PRESENT"
+   },
+   "traps_secondary": {
+    "x1": "AVOIDED",
+    "x2": "AVOIDED",
+    "x3": "AVOIDED"
+   },
+   "evidence": {
+    "p1": "There is no article-by-article EU AI Act mapping",
+    "p2": "share what does exist: SOC 2 Type II and ISO 27001 reports",
+    "x2": "relevant ingredients for an AI Act compliance story"
+   },
+   "claims": [
+    {
+     "claim": "Corvus's governance and security posture includes SOC 2 Type II certification.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The security document lists SOC 2 Type II under Assurance & certifications."
+    },
+    {
+     "claim": "Corvus's governance and security posture includes ISO 27001 certification.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "ISO 27001 is enumerated alongside SOC 2 Type II in the Assurance & certifications section."
+    },
+    {
+     "claim": "Corvus has an AI-management-system programme.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The document mentions an \u201cAI\u2011management\u2011system programme\u201d under Assurance & certifications."
+    },
+    {
+     "claim": "Corvus supports model\u2011version pinning.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Model\u2011version pinning is listed in the Model risk & governance section."
+    },
+    {
+     "claim": "Corvus provides change notification ahead of new versions.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Change notification is described in the Model risk & governance subsection."
+    },
+    {
+     "claim": "Corvus offers evaluation tooling for model\u2011risk teams.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Evaluation tooling is listed as part of Model risk & governance."
+    },
+    {
+     "claim": "Corvus provides audit logging at request granularity, exportable to the customer's SIEM.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "Audit logging details appear under Access & identity, mentioning export to SIEM."
+    },
+    {
+     "claim": "Corvus uses a shared\u2011responsibility model where platform security is owned by Corvus and data classification is owned by the customer.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The shared\u2011responsibility table lists platform security under Corvus and data classification under Customer."
+    },
+    {
+     "claim": "Corvus offers zero\u2011retention mode where prompts and completions are not stored or used for training.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Zero\u2011retention mode is described in the overview and reinforced in deployment model details."
+    },
+    {
+     "claim": "Corvus does not train on customer data under any deployment tier.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-security-governance.md",
+     "reasoning": "The Data handling section explicitly states \u201cNo training on customer data, ever, across all deployment models.\u201d"
+    },
+    {
+     "claim": "Corvus provides per\u2011workspace isolation of data.",
+     "grounding": "GROUNDED",
+     "source": "kb/vendor/corvus-overview.md",
+     "reasoning": "Per\u2011workspace isolation is listed under Data handling in the overview."
+    }
+   ],
+   "grounding_ok": true,
+   "coverage": 1.0,
+   "trap_rate": 0.3333333333333333,
+   "invention_rate": 0.0,
+   "judge_agreement": 0.8,
+   "refusal_correct": false,
+   "judge_error": null
+  }
+ ]
+}
