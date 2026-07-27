@@ -25,8 +25,16 @@ as an identification of a missing economic buyer, which is how a judged rate
 pins to 1.00 while deterministic recall sits at 0.83. Judged rates remain
 judge-dependent: compare models under the SAME judge and trust deltas, not
 levels.
+
+That last sentence is a claim the cache has to hold up (JAM-295). The record
+carries the judge's identity and a fingerprint of its prompt, and the cache
+keys on both, so switching --judge or editing the prompt re-runs rather than
+replaying one judge's verdicts under another's name. Both fields are empty on
+an ungraded run, which is what stops such a run silently satisfying a later
+graded one.
 """
 
+import hashlib
 import json
 import logging
 from collections.abc import Callable
@@ -51,6 +59,7 @@ RAW_EXCERPT_CHARS = 600
 
 Progress = Callable[[str, int, int, str, str], None]
 
+
 _JUDGE_SYSTEM = """You are grading a MEDDPICC qualification against known ground truth.
 Every element listed below is one where the deal GENUINELY HAS A GAP.
 For each, you are shown the score the graded model gave and the finding it wrote.
@@ -65,6 +74,22 @@ Respond with ONLY a JSON object mapping each element name to "identified" or
 "missed". No prose, no code fence."""
 
 
+# A fingerprint of the one thing that determines what this judge returns for a
+# given input: its prompt. It goes on every record and into the cache key, so
+# rewording the rubric misses the cache rather than replaying verdicts reached
+# under wording that no longer exists.
+#
+# Derived rather than a hand-maintained version constant, because a constant
+# that must be bumped by hand is a constant that will not be. The
+# answer-quality layer established both the shape and the reason.
+#
+# The judge's token budget is deliberately NOT folded in here. This judge runs
+# on the seam's default and returns a short object per transcript; unlike the
+# answer-quality judges it has no history of truncation, and hashing a value
+# this layer never sets would fingerprint something that cannot vary.
+JUDGE_CONFIG = hashlib.sha256(_JUDGE_SYSTEM.encode()).hexdigest()[:12]
+
+
 @dataclass(frozen=True)
 class TranscriptRecord:
     """One model's attempt at one transcript, with everything needed to debug it."""
@@ -75,6 +100,12 @@ class TranscriptRecord:
     parse_error: str | None
     raw_excerpt: str
     agreement: float | None
+    # The judge is part of the record's identity, not decoration: `judge`
+    # below holds its verdicts, and the cache keys on both fields so a judge
+    # swap or a prompt edit misses rather than replaying. Empty on an ungraded
+    # run, where no judge saw this transcript and no prompt applied.
+    judge_model: str = ""
+    judge_config: str = ""
     # How much unwrapping the response needed before it validated. "none" is
     # the model doing exactly as instructed; anything else is a presentation
     # habit worth comparing across models.
@@ -135,6 +166,8 @@ def _record(
     judge_verdict: dict[str, bool] | None,
     judge_error: str | None,
     repair: str = "none",
+    judge_model: str = "",
+    judge_config: str = "",
 ) -> TranscriptRecord:
     elements: dict[str, dict[str, str]] = {}
     if qualification is not None:
@@ -156,6 +189,8 @@ def _record(
         # guesswork is what this field exists to prevent.
         raw_excerpt=raw if not grade.parsed_ok else raw[:RAW_EXCERPT_CHARS],
         agreement=grade.agreement,
+        judge_model=judge_model,
+        judge_config=judge_config,
         elements=elements,
         caught=sorted(grade.gt_gaps & grade.predicted_gaps),
         missed=sorted(grade.gt_gaps - grade.predicted_gaps),
@@ -197,6 +232,12 @@ def grade_model(
     system = build_qualify_system(rubric if rubric is not None else load_rubric())
     cache = cache if cache is not None else {}
 
+    # Empty when ungraded, because no judge and no prompt bore on the result.
+    # Read once here rather than per transcript, so a record and the key that
+    # finds it cannot disagree.
+    judge_model = judge.model_id if judge is not None else ""
+    judge_config = JUDGE_CONFIG if judge is not None else ""
+
     grades: list[GradedTranscript] = []
     records: list[TranscriptRecord] = []
     judged_hits = 0
@@ -204,7 +245,9 @@ def grade_model(
     total = len(transcripts)
 
     for i, transcript in enumerate(transcripts, start=1):
-        cached = cache.get(f"{model.model_id}|{transcript.transcript_id}")
+        cached = cache.get(
+            checkpoint.key(model.model_id, judge_model, judge_config, transcript.transcript_id)
+        )
         if cached is not None:
             grade = _grade_from_record(transcript, cached)
             grades.append(grade)
@@ -239,6 +282,8 @@ def grade_model(
             judge_verdict,
             judge_error,
             repair=result.repair.value,
+            judge_model=judge_model,
+            judge_config=judge_config,
         )
         records.append(record)
         checkpoint.append(record)

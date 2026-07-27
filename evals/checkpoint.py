@@ -1,4 +1,4 @@
-"""Run checkpointing (JAM-290, extended for JAM-294).
+"""Run checkpointing (JAM-290, extended for JAM-294 and JAM-295).
 
 A three-model graded run is ~150 sequential model calls over ten-plus
 minutes. Without checkpointing, a throttle at minute fourteen loses all of
@@ -16,12 +16,18 @@ shared file would make clearing one clear the other.
 
 The key is a field tuple rather than a fixed pair, because "the same item from
 the same model" is not the same result when something else about the grading
-changed. The answer-quality layer keys on both judges and on a fingerprint of
-the judge configuration — prompts and token budget — so a change to any of them
-misses the cache instead of replaying stale verdicts under the new setup's
-name. That failure produces a scorecard which is wrong rather than absent, and
-it has happened: a token-limit fix was cached straight past, and the run that
-was supposed to verify it replayed the broken one instead.
+changed. Both layers key on the judge and on a fingerprint of the judge
+configuration, so a change to either misses the cache instead of replaying
+stale verdicts under the new setup's name. That failure produces a scorecard
+which is wrong rather than absent, and it has happened: a token-limit fix was
+cached straight past, and the run that was supposed to verify it replayed the
+broken one instead.
+
+An ungraded run leaves the judge fields empty, so it cannot satisfy a later
+graded one. That is not a special case; it is the same rule doing the quieter
+half of the same job. Without it a resumed graded run finds every transcript
+cached, calls no judge at all, and reports no judged rate — absent rather than
+wrong, but absent for a reason nothing on the record explains.
 
 The cache is a working artefact, not a result: .eval-cache/ is gitignored.
 Scorecards are the durable output.
@@ -36,7 +42,12 @@ CACHE_DIR = Path(".eval-cache")
 QUALIFICATION_CACHE = CACHE_DIR / "qualification.jsonl"
 ANSWER_QUALITY_CACHE = CACHE_DIR / "answer_quality.jsonl"
 
-QUALIFICATION_KEY = ("model_id", "transcript_id")
+QUALIFICATION_KEY = (
+    "model_id",
+    "judge_model",
+    "judge_config",
+    "transcript_id",
+)
 ANSWER_QUALITY_KEY = (
     "model_id",
     "judge_model",
