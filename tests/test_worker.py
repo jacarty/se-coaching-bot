@@ -17,6 +17,7 @@ import worker
 from se_coach.engine import EngineReply
 from se_coach.gateway import Cleared, Rejected
 from se_coach.gateway.intent import Skill
+from se_coach.retrieval import RETRIEVAL_K
 from tests.fakes import FakeSlack
 
 MODEL_ID = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
@@ -443,11 +444,18 @@ def test_the_engine_gets_the_bundled_rubric(engine):
 
 def test_the_retriever_is_bound_to_the_configured_knowledge_base(engine, retrieve):
     """The engine is handed a callable, not a KB id; this checks what that
-    callable closes over."""
+    callable closes over.
+
+    The width is asserted against the shared constant rather than a literal 6.
+    A literal here would be a third copy of the number the seam exists to hold
+    (JAM-295), and it would make this test fail confusingly on a deliberate
+    change to the context width rather than pinning what it means to pin: that
+    the worker binds whatever the eval also binds.
+    """
     worker.handler(_event(), None)
     engine.retriever("data residency objection")
 
-    assert retrieve == [(KB_ID, "data residency objection", worker.REGION, 6)]
+    assert retrieve == [(KB_ID, "data residency objection", worker.REGION, RETRIEVAL_K)]
 
 
 # --- Case 1: this code throws ------------------------------------------------

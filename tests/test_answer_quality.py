@@ -1,22 +1,25 @@
-"""Answer-quality harness, offline half (JAM-294).
+"""Answer-quality harness, offline half (JAM-294, extended for JAM-295).
 
 Everything here runs without a model or a network: judge-response parsing, the
-engine instrumentation, prompt construction, and cache rehydration. Those are
-where the harness can be wrong quietly — a judge verdict silently dropped
-looks exactly like a model that missed a point, and the aggregate cannot tell
-you which happened.
+engine instrumentation, prompt construction, cache rehydration, and the
+fingerprint that decides whether a cached verdict is still this run's verdict.
+Those are where the harness can be wrong quietly — a judge verdict silently
+dropped looks exactly like a model that missed a point, and the aggregate
+cannot tell you which happened.
 
 The model-calling path is not tested here. It is exercised by an actual run,
 and a test that faked both the engine and both judges would only assert that
 the wiring calls what it calls.
 """
 
+import dataclasses
 import hashlib
 import json
 
 import pytest
 
 from evals.answer_quality import (
+    PROMPT_CONFIG,
     JudgeVerdicts,
     _combine_errors,
     _coverage_user,
@@ -25,10 +28,12 @@ from evals.answer_quality import (
     _Observed,
     _parse_coverage,
     _parse_grounding,
+    _scenario_config,
     _secondary_agreement,
     _source_key,
+    judge_config,
 )
-from evals.scenarios import EvalScenario, ExpectedPoint, Trap
+from evals.scenarios import EvalScenario, ExpectedPoint, Trap, load_scenarios
 from se_coach.retrieval import RetrievedChunk
 
 
@@ -321,18 +326,6 @@ def test_a_pre_flag_record_without_an_error_rehydrates_as_grounded():
     assert _grade_from_record(_scenario(), record).grounding_ok is True
 
 
-def test_the_judge_config_fingerprint_covers_prompts_and_token_budget():
-    """Derived, not hand-maintained: a version constant needing a manual bump
-    is one that will be forgotten, which is exactly how the replay happened."""
-    from evals import answer_quality as aq
-
-    assert len(aq.JUDGE_CONFIG) == 12
-    rebuilt = hashlib.sha256(
-        "\n".join([aq._COVERAGE_SYSTEM, aq._GROUNDING_SYSTEM, str(aq.JUDGE_MAX_TOKENS)]).encode()
-    ).hexdigest()[:12]
-    assert rebuilt == aq.JUDGE_CONFIG
-
-
 def test_a_record_missing_judge_fields_regrades_as_worst_case():
     """A record written before a judge failure, or truncated mid-write, must
     not rehydrate as a clean pass."""
@@ -341,3 +334,194 @@ def test_a_record_missing_judge_fields_regrades_as_worst_case():
     assert grade.coverage == 0.0
     assert grade.trap_rate == 1.0
     assert grade.omitted_point_verdicts == 2
+
+
+# --- Fingerprint: the judges (JAM-294) ---------------------------------------
+
+
+def test_the_prompt_fingerprint_covers_prompts_and_token_budget():
+    """Derived, not hand-maintained: a version constant needing a manual bump
+    is one that will be forgotten, which is exactly how the replay happened."""
+    from evals import answer_quality as aq
+
+    assert len(PROMPT_CONFIG) == 12
+    rebuilt = hashlib.sha256(
+        "\n".join([aq._COVERAGE_SYSTEM, aq._GROUNDING_SYSTEM, str(aq.JUDGE_MAX_TOKENS)]).encode()
+    ).hexdigest()[:12]
+    assert rebuilt == PROMPT_CONFIG
+
+
+# --- Fingerprint: the marking scheme (JAM-295) -------------------------------
+
+
+def test_the_judge_config_carries_both_halves():
+    """The prompts and the checklist they are pointed at. Either changing
+    changes what a verdict means, so both are in the key."""
+    scenarios = [_scenario()]
+    config = judge_config(scenarios)
+
+    assert config.startswith(f"{PROMPT_CONFIG}-")
+    assert config.endswith(_scenario_config(scenarios))
+
+
+def test_the_fingerprint_is_stable_across_calls():
+    """Otherwise every run misses its own cache and the resume path is dead
+    weight that still costs a full set of model calls."""
+    assert judge_config([_scenario()]) == judge_config([_scenario()])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("request", "a materially different request"),
+        ("expect_refusal", True),
+    ],
+)
+def test_editing_a_graded_field_changes_the_fingerprint(field, value):
+    before = _scenario()
+    after = dataclasses.replace(before, **{field: value})
+
+    assert _scenario_config([before]) != _scenario_config([after])
+
+
+def test_rewriting_a_point_changes_the_fingerprint():
+    before = _scenario()
+    after = dataclasses.replace(
+        before,
+        points=(
+            ExpectedPoint(id="p1", point="reframes to deployment choice"),
+            ExpectedPoint(id="p2", point="names Private Deployment AND the boundary it runs in"),
+        ),
+    )
+
+    assert _scenario_config([before]) != _scenario_config([after])
+
+
+def test_rewriting_a_traps_reasoning_changes_the_fingerprint():
+    """The `why` goes into the coverage prompt, so it is an input to the
+    verdict, not commentary about it."""
+    before = _scenario()
+    after = dataclasses.replace(
+        before,
+        traps=(
+            before.traps[0],
+            Trap(id="x2", trap="invents a certification", why="a rewritten justification"),
+        ),
+    )
+
+    assert _scenario_config([before]) != _scenario_config([after])
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("theme", "a different theme"),
+        ("customer", "Ashworth Mutual"),
+        ("notes", "rewritten rationale for the next reader"),
+        ("grounding_sources", ("kb/vendor/something-else.md",)),
+    ],
+)
+def test_fields_nothing_grades_on_do_not_change_the_fingerprint(field, value):
+    """Only what feeds a judge call or an engine call is fingerprinted.
+
+    grounding_sources is the one to watch: it is declared ground truth that
+    the grounding judge never sees, because it is handed the RETRIEVED context
+    instead. If that ever changes, this test should start failing and the
+    hashed field set should change with it.
+    """
+    before = _scenario()
+    after = dataclasses.replace(before, **{field: value})
+
+    assert _scenario_config([before]) == _scenario_config([after])
+
+
+def test_the_fingerprint_ignores_the_order_scenarios_were_loaded_in():
+    """Renaming a file reorders the glob. That must not look like editing a
+    rubric and retire a run's worth of judge calls."""
+    a = _scenario()
+    b = dataclasses.replace(a, scenario_id="obj02")
+
+    assert _scenario_config([a, b]) == _scenario_config([b, a])
+
+
+def test_editing_one_scenario_retires_the_whole_set():
+    """The whole-set decision, asserted rather than assumed.
+
+    An edit to obj02 changes the fingerprint every scenario in the skill is
+    keyed under, so the entire set re-runs. That is the accepted cost of the
+    simpler rule; the alternative was a per-scenario fingerprint that
+    invalidated only what was touched.
+    """
+    a, b = _scenario(), dataclasses.replace(_scenario(), scenario_id="obj02")
+    edited_b = dataclasses.replace(b, request="a materially different request")
+
+    assert _scenario_config([a, b]) != _scenario_config([a, edited_b])
+
+
+def test_grading_a_subset_is_a_different_fingerprint():
+    """Documented consequence rather than a defect: a one-scenario debugging
+    run is not the same measurement as the full set, so it neither reads nor
+    poisons the full run's cache."""
+    a, b = _scenario(), dataclasses.replace(_scenario(), scenario_id="obj02")
+
+    assert _scenario_config([a]) != _scenario_config([a, b])
+
+
+# --- Fingerprint against real files ------------------------------------------
+
+
+SCENARIO_FILE = """---
+scenario_id: obj01
+skill: objection
+theme: security-data
+customer: Meridian Bank
+request: "Their CISO says they can't send data to a third-party service."
+expected_points:
+  - id: p1
+    point: "Reframes to deployment choice."
+grounding_sources:
+  - kb/objections/objection-handling.md
+traps:
+  - id: x1
+    trap: "Argues zero retention is just as safe."
+    why: "Wins the argument and loses the signer."
+expect_refusal: false
+notes: "Canonical security objection."
+---
+
+# Why this scenario
+
+{body}
+"""
+
+
+def _write(directory, body: str, point: str = "Reframes to deployment choice.") -> None:
+    text = SCENARIO_FILE.format(body=body).replace("Reframes to deployment choice.", point)
+    (directory / "obj01-meridian.md").write_text(text, encoding="utf-8")
+
+
+def test_rewriting_the_rationale_prose_does_not_change_the_fingerprint(tmp_path):
+    """The body is rationale for the next human, not an input to grading.
+
+    Hashing the raw file would make a typo fix here throw away twelve engine
+    calls and thirty judge calls, which is the false-miss version of the bug
+    this fingerprint exists to fix.
+    """
+    _write(tmp_path, "The original explanation of why this scenario earns its place.")
+    before = _scenario_config(load_scenarios(directory=tmp_path, skill="objection"))
+
+    _write(tmp_path, "A completely rewritten explanation, saying something else entirely.")
+    after = _scenario_config(load_scenarios(directory=tmp_path, skill="objection"))
+
+    assert before == after
+
+
+def test_editing_the_front_matter_on_disk_changes_the_fingerprint(tmp_path):
+    """The acceptance criterion, exercised through the real load path."""
+    _write(tmp_path, "unchanged rationale")
+    before = _scenario_config(load_scenarios(directory=tmp_path, skill="objection"))
+
+    _write(tmp_path, "unchanged rationale", point="Reframes to deployment choice AND names it.")
+    after = _scenario_config(load_scenarios(directory=tmp_path, skill="objection"))
+
+    assert before != after

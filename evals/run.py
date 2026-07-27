@@ -1,4 +1,4 @@
-"""Eval harness entry (JAM-290, extended for JAM-294).
+"""Eval harness entry (JAM-290, extended for JAM-294 and JAM-295).
 
 Two tiers behind one entry point:
 
@@ -16,6 +16,7 @@ Two tiers behind one entry point:
                                           the same transcripts and judge
   ... --skill objection                   which scenario set answer quality runs
   ... --secondary-judge id                second coverage judge, for agreement
+  ... --k 10                              retrieval k for the precision section
   ... --fresh                             ignore the checkpoint caches
   ... --keep-cache                        leave the caches in place afterwards
   ... --upload                            also write the scorecard to the
@@ -24,6 +25,15 @@ Two tiers behind one entry point:
 Long runs are checkpointed per (model, item) as they land, so an interrupted
 run resumes rather than restarts, and progress prints per call rather than
 going silent for ten minutes.
+
+What the cache key covers is the contract worth knowing, because it decides
+when a cached result is still THIS run's result: the graded model, the judges,
+a fingerprint of the judge prompts and their token budget, and — for answer
+quality — a fingerprint of the scenario set's marking scheme. Change any of
+them and the run re-does the work on its own. What the key deliberately does
+not cover is the scoring arithmetic, so a change there re-aggregates stored
+verdicts for free. That split is the whole design: pay again for a different
+question, never for the same question scored differently.
 
 Every graded run writes a scorecard locally, whether or not --upload is set:
 a run that produced numbers and kept none of them is a run you have to do
@@ -51,6 +61,7 @@ from pathlib import Path
 
 from evals import checkpoint
 from evals.validators import main as preflight
+from se_coach.retrieval import RETRIEVAL_K
 
 SECTIONS = ("classification", "retrieval", "qualification", "answer-quality")
 
@@ -475,12 +486,21 @@ def main(argv: list[str] | None = None) -> int:
         choices=["objection", "position", "demo_plan"],
         help="which scenario set answer quality runs",
     )
-    parser.add_argument("--k", type=int, default=6, help="retrieval k")
+    # Defaults to the width the worker actually retrieves at, so an unflagged
+    # run measures precision over the context production sees. It stays a knob
+    # because precision@k is a curve worth sampling at other widths; the
+    # default is the point on it that describes the live system.
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=RETRIEVAL_K,
+        help=f"retrieval k for the precision section (default {RETRIEVAL_K}, the live width)",
+    )
     parser.add_argument("--fresh", action="store_true", help="ignore the checkpoint caches")
     parser.add_argument(
         "--keep-cache",
         action="store_true",
-        help="leave the caches in place after the run (for rubric calibration)",
+        help="leave the caches in place after the run (for scoring calibration)",
     )
     parser.add_argument("--upload", action="store_true", help="also write scorecard to S3")
     args = parser.parse_args(argv)
@@ -523,10 +543,18 @@ def main(argv: list[str] | None = None) -> int:
 
     # The run completed; the cache has served its purpose and would otherwise
     # make the next run a replay of this one. --keep-cache overrides that for
-    # rubric calibration, where re-deriving scores from stored verdicts is the
-    # whole point. It is the wrong flag for a PROMPT change: cached verdicts
-    # came from the old prompt and re-aggregating them would silently score the
-    # new rubric against the old judge's reading.
+    # calibration, where re-deriving scores from stored verdicts — without
+    # paying for the model calls twice — is the whole reason raw verdicts are
+    # stored at all.
+    #
+    # This used to warn that --keep-cache was the wrong flag after a PROMPT
+    # change, because the cached verdicts came from the old prompt. That is no
+    # longer true, and the warning had become worse than useless: it argued for
+    # a --fresh that costs a full run and buys nothing. The key now covers the
+    # judges, their prompts, their token budget and the scenario set (JAM-295),
+    # so any of those changing misses on its own and re-runs exactly what it
+    # must. The scoring arithmetic is the one thing the key deliberately does
+    # not cover, and re-aggregating under new maths is what this flag is for.
     if not args.keep_cache:
         _clear_caches(sections)
 

@@ -3,9 +3,12 @@
 Test apparatus, not shipped code, so it lives under tests/. FakeModelClient
 satisfies the ModelClient protocol by shape; FakeSlack stands in for the
 handlers' one route to the outside world.
-"""
 
-from se_coach.model import ModelClient
+No tests live in this file. pytest collects `test_*.py`, so anything defined
+here is never run — an assertion placed in this module is a comment that looks
+like a guarantee. The protocol-conformance check that used to sit at the bottom
+now lives in tests/test_smoke.py, where it is collected (JAM-295).
+"""
 
 
 class FakeModelClient:
@@ -80,9 +83,3 @@ class FakeSlack:
     def payloads(self, method: str) -> list[dict]:
         """Every payload sent to one method, in order."""
         return [payload for name, payload in self.calls if name == method]
-
-
-def test_fake_satisfies_the_protocol():
-    # Guards against the fake drifting from the protocol it stands in for. If
-    # ModelClient grows a member, this fails until the fake keeps up.
-    assert isinstance(FakeModelClient("x"), ModelClient)

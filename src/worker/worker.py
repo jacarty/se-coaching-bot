@@ -37,7 +37,7 @@ import boto3
 from se_coach.engine import Engine, load_rubric
 from se_coach.gateway import Command, Gateway, Rejected
 from se_coach.model import BedrockModelClient
-from se_coach.retrieval import retrieve
+from se_coach.retrieval import RETRIEVAL_K, retrieve
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -187,8 +187,11 @@ def handler(event: dict, _context) -> None:
             engine = Engine(
                 model=model,
                 rubric=cfg["rubric"],
-                # Bind KB id and region here; the engine sees only a callable.
-                retriever=lambda query: retrieve(cfg["kb_id"], query, REGION, k=6),
+                # Bind KB id, region and width here; the engine sees only a
+                # callable. The width comes from the retrieval seam rather than
+                # a literal, so the answer-quality eval measures the context
+                # this line actually supplies.
+                retriever=lambda query: retrieve(cfg["kb_id"], query, REGION, k=RETRIEVAL_K),
                 # The indirect vector is screened by exactly the code the
                 # fixtures test, and audited with provenance by the gateway.
                 context_screen=gateway.screen_context,

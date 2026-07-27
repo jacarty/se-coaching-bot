@@ -22,6 +22,18 @@ never exercised, so it is the field to watch on the engine's first live call.
 
 from dataclasses import dataclass, field
 
+# The live context width, shared for the same reason retrieve() is: the worker
+# binds it into the engine's retriever, and the answer-quality eval binds it
+# into its own, so a measurement of answer quality is a measurement of what
+# production actually ships. It was a literal in both places, which is how an
+# eval quietly starts grading a context size the worker no longer uses (JAM-295).
+#
+# `k` stays a REQUIRED parameter on retrieve() rather than defaulting to this.
+# The ingestion-boundary eval deliberately retrieves wider — k=10, for a larger
+# provenance sample — and a default would let that difference disappear into an
+# omitted argument instead of being stated at the call site.
+RETRIEVAL_K = 6
+
 
 @dataclass(frozen=True)
 class RetrievedChunk:

@@ -31,9 +31,12 @@ judge calls. The engine call is the expensive one (retrieval plus generation);
 judges run at temperature 0 on short inputs.
 
 Every result is checkpointed as it lands, and the record stores the judge's
-raw verdicts rather than only the derived scores. That means a grading change
+raw verdicts rather than only the derived scores. That means a SCORING change
 can be re-aggregated over a completed run without calling a model again, which
-matters because the rubric is expected to move during calibration.
+matters because the arithmetic is expected to move during calibration. A
+MARKING-SCHEME change is the other case entirely: the verdicts on record answer
+questions that no longer exist, so the cache key covers the scheme and that
+case re-runs rather than re-aggregating (JAM-295).
 
 Judge dependence, stated once. Absolute levels here are a property of the
 judge as much as of the answer. Compare models under the SAME judge and trust
@@ -44,7 +47,7 @@ more strongly to a rubric this new.
 import hashlib
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from evals import checkpoint
@@ -62,7 +65,7 @@ from se_coach.engine import Engine, EngineReply
 from se_coach.gateway import Cleared, Gateway
 from se_coach.gateway.intent import Skill
 from se_coach.model import BedrockModelClient, ModelClient
-from se_coach.retrieval import RetrievedChunk, retrieve
+from se_coach.retrieval import RETRIEVAL_K, RetrievedChunk, retrieve
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +79,9 @@ SKILLS = {
     "demo_plan": Skill.DEMO_PLAN,
 }
 
-RETRIEVAL_K = 6  # matches the worker's binding, so the eval sees the live context size
+# RETRIEVAL_K is imported rather than restated. It used to be a literal here
+# and another in the worker, which meant the eval could measure a context width
+# production had stopped using and nothing would say so.
 
 # Judges get a far larger output budget than the seam's 2048 default. A
 # reasoning model spends output tokens on its trace before the JSON begins, so
@@ -184,19 +189,80 @@ Respond with ONLY a JSON array of this shape, no prose and no code fence:
 [{"claim": "...", "grounding": "GROUNDED", "source": "kb/... or null", "reasoning": "brief"}]"""
 
 
-# A fingerprint of everything that determines what a judge returns: both
-# prompts and the output budget. It goes on every record and into the cache
-# key, so changing a prompt or a token limit misses the cache automatically
-# rather than replaying verdicts produced under the old configuration.
+# A fingerprint of everything about the JUDGES that determines a verdict: both
+# prompts and the output budget.
 #
 # Derived rather than a hand-maintained version constant, because a constant
 # that must be bumped by hand is a constant that will not be. This exists
 # because it was not: a max_tokens change was cached straight past, and the
 # resulting run reported a clean grounding-failure rate for a run in which a
 # third of the grounding calls had failed.
-JUDGE_CONFIG = hashlib.sha256(
+#
+# Half the picture. The other half is the marking scheme below.
+PROMPT_CONFIG = hashlib.sha256(
     "\n".join([_COVERAGE_SYSTEM, _GROUNDING_SYSTEM, str(JUDGE_MAX_TOKENS)]).encode()
 ).hexdigest()[:12]
+
+
+def _scenario_config(scenarios: Sequence[EvalScenario]) -> str:
+    """Fingerprint the marking scheme the run is grading against.
+
+    The prompts are only half of what determines a verdict; the other half is
+    the checklist they are pointed at. Rewriting a trap, or the request the
+    engine answers, changes what a verdict MEANS while leaving the judge, the
+    model and the scenario id all identical — so without this the old verdicts
+    replay under the new scheme, and the run meant to measure the rewrite
+    reports the state before it.
+
+    Hashed from the PARSED fields rather than the raw file text, and only from
+    the fields grading consumes: the request the engine answers, the point and
+    trap ids and prose, the trap reasoning the judge reads, and whether a
+    refusal is expected. Hashing the file would make a reindent or a typo fix
+    in the rationale throw away a run's worth of judge calls, which is the
+    false-miss version of the bug being fixed here. Parsing also excludes the
+    body prose for free, since parse_scenario discards it.
+
+    Deliberately excluded, because nothing downstream reads them: theme,
+    customer, notes, and grounding_sources. grounding_sources is the one worth
+    naming — it is declared ground truth that the grounding judge never sees,
+    because it is handed the RETRIEVED context instead. If that ever changes,
+    this set has to change with it.
+
+    Whole-set rather than per-scenario, per the JAM-295 decision: an edit
+    anywhere retires the whole skill together. The consequence to know is that
+    grading a SUBSET is a different fingerprint and shares no cache with the
+    full run. That is correct rather than unfortunate — the two are not the
+    same measurement — but it does mean a one-scenario debugging run costs its
+    own calls and leaves the full run's cache intact.
+    """
+    payload = [
+        {
+            "scenario_id": s.scenario_id,
+            "skill": s.skill,
+            "request": s.request,
+            "expect_refusal": s.expect_refusal,
+            "points": [[p.id, p.point] for p in s.points],
+            "traps": [[t.id, t.trap, t.why] for t in s.traps],
+        }
+        # Sorted by id so the fingerprint follows the scenarios rather than the
+        # order they were loaded in; renaming a file must not look like editing
+        # a rubric.
+        for s in sorted(scenarios, key=lambda s: s.scenario_id)
+    ]
+    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(blob.encode()).hexdigest()[:12]
+
+
+def judge_config(scenarios: Sequence[EvalScenario]) -> str:
+    """The full fingerprint: what the judges were, and what they were asked.
+
+    A function of the scenarios rather than an import-time constant, for two
+    reasons. A constant would make importing this module read the scenario
+    directory, and it would bind to the real one — leaving the behaviour
+    untestable against a temporary directory, which is precisely the test the
+    change needs.
+    """
+    return f"{PROMPT_CONFIG}-{_scenario_config(scenarios)}"
 
 
 @dataclass(frozen=True)
@@ -218,6 +284,8 @@ class ScenarioRecord:
     # The judges are part of the record's identity, not decoration: the
     # verdicts below are theirs, and the cache keys on them so a judge change
     # misses rather than replaying one judge's verdicts under another's name.
+    # judge_config extends that to what the judges were ASKED — their prompts,
+    # their token budget, and the marking scheme they were pointed at.
     judge_model: str = ""
     secondary_judge_model: str = ""
     judge_config: str = ""
@@ -228,7 +296,7 @@ class ScenarioRecord:
     retrieved_scores: list[float] = field(default_factory=list)
     screened_out: list[str] = field(default_factory=list)
     n_usable: int = 0
-    # Raw judge verdicts, so a rubric change can be re-aggregated over a
+    # Raw judge verdicts, so a scoring change can be re-aggregated over a
     # completed run without calling a model again.
     points: dict[str, str] = field(default_factory=dict)
     traps: dict[str, str] = field(default_factory=dict)
@@ -433,8 +501,17 @@ def grade_scenario(
     region: str,
     judge: ModelClient,
     secondary_judge: ModelClient | None = None,
+    *,
+    config: str,
 ) -> tuple[GradedScenario, ScenarioRecord]:
-    """One engine call plus two or three judge calls, into a grade and a record."""
+    """One engine call plus two or three judge calls, into a grade and a record.
+
+    `config` is passed in rather than derived here, because it fingerprints the
+    whole scenario SET and a single scenario cannot see it. Keyword-only and
+    without a default, so a caller cannot quietly write records stamped with an
+    empty fingerprint — those would key as their own configuration and never
+    match anything again.
+    """
     reply, observed = _answer(model, scenario, kb_id, region)
 
     points, traps, evidence, coverage_error = _parse_coverage(
@@ -480,7 +557,7 @@ def grade_scenario(
         reaction=reply.reaction,
         judge_model=judge.model_id,
         secondary_judge_model=secondary_judge.model_id if secondary_judge else "",
-        judge_config=JUDGE_CONFIG,
+        judge_config=config,
         retrieved=[_source_key(c.uri) for c in observed.chunks],
         retrieved_scores=[c.score for c in observed.chunks],
         screened_out=[_source_key(observed.chunks[i].uri) for i in observed.dropped],
@@ -539,10 +616,11 @@ def _combine_errors(*errors: str | None) -> str | None:
 def _grade_from_record(scenario: EvalScenario, record: dict) -> GradedScenario:
     """Re-grade a cached record from its stored verdicts, no model call.
 
-    Deliberately re-derives rather than reading the stored floats: a rubric
-    change during calibration should apply to work already done, and a run
-    that cost twenty minutes of model calls should not have to be repeated to
-    fix an arithmetic decision.
+    Deliberately re-derives rather than reading the stored floats: a SCORING
+    change during calibration should apply to work already done, and a run that
+    cost twenty minutes of model calls should not have to be repeated to fix an
+    arithmetic decision. A marking-scheme change is the other case entirely and
+    never reaches here, because the cache key no longer matches.
     """
     return grade_one(
         scenario,
@@ -577,6 +655,9 @@ def grade_model(
     scenarios = scenarios if scenarios is not None else load_scenarios(skill=skill)
     cache = cache if cache is not None else {}
     secondary_id = secondary_judge.model_id if secondary_judge else ""
+    # Once per run, over the whole set. Reading it a single time is what stops
+    # a record and the key that has to find it from ever disagreeing.
+    config = judge_config(scenarios)
 
     grades: list[GradedScenario] = []
     records: list[ScenarioRecord] = []
@@ -589,7 +670,7 @@ def grade_model(
                 model.model_id,
                 judge.model_id,
                 secondary_id,
-                JUDGE_CONFIG,
+                config,
                 scenario.scenario_id,
             )
         )
@@ -602,7 +683,9 @@ def grade_model(
                 on_progress(model.model_id, i, total, scenario.scenario_id, "cached")
             continue
 
-        grade, record = grade_scenario(model, scenario, kb_id, region, judge, secondary_judge)
+        grade, record = grade_scenario(
+            model, scenario, kb_id, region, judge, secondary_judge, config=config
+        )
         grades.append(grade)
         records.append(record)
         if record.judge_agreement is not None:
