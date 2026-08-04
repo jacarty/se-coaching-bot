@@ -5,9 +5,6 @@ Vectors store, a Bedrock Knowledge Base over it, a least-privilege service role,
 and the SSM/Secrets Manager parameters the engine reads at startup. Region
 `eu-west-1`.
 
-Tracked under JAM-291 (KB and IAM) and its CI/CD sibling (state backend,
-pipeline, ingestion).
-
 ## Who applies what
 
 | Root | State | Applied by | Why |
@@ -37,13 +34,13 @@ Three layers, in descending order of how much they actually matter:
    that neither forbidden subtree lives beneath it.
 
 Layers 2 and 3 are convention. Layer 1 is enforcement. See `content/schema.md`
-§5 for why this matters: the eval harness grading against material it can
+§7 for why this matters: the eval harness grading against material it can
 retrieve is a rigged evaluation, and the injection fixtures entering the
 retrieval path is an attack the project performs on itself.
 
 ## Configuration, not `.env`
 
-The engine reads its configuration from SSM Parameter Store under `/se-coaching-bot`:
+The engine reads its configuration from SSM Parameter Store under `/se-coach`:
 
 | Parameter | Source | Notes |
 |-----------|--------|-------|
@@ -72,24 +69,6 @@ aws secretsmanager put-secret-value \
 `.env` remains only as a local-development escape hatch, behind an explicit
 `SE_COACH_LOCAL=1`. It is not the deployment mechanism, and `.env.example`
 documents that and nothing more.
-
-## Security scanning
-
-The Terraform workflow lints for correctness (`fmt`, `validate`, `tflint`) and
-stops there. It runs no IaC security scanner of its own.
-
-Coverage comes from Wiz instead, at two points:
-
-- **Pre-merge**, via Wiz VCS scanning on the repository, which inspects the
-  Terraform in a pull request before it is applied.
-- **Post-deploy**, via Wiz's continuous scanning of the AWS account, which sees
-  the resources as they actually exist rather than as the configuration claims
-  they will.
-
-The second is the stronger signal. A configuration scanner reasons about intent;
-an account scanner observes fact, including drift, out-of-band changes, and
-anything created outside this repository. Duplicating that with a scanner in CI
-would add a third opinion without adding a third piece of evidence.
 
 ## Naming
 
@@ -128,8 +107,6 @@ To iterate locally without applying:
 
 ```bash
 cd infra
-export AWS_PROFILE=<your-sso-profile>
-aws sso login --profile "$AWS_PROFILE"
 terraform init && terraform plan
 ```
 

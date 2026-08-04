@@ -1,19 +1,27 @@
+# Repository layout
+
+```
 se-coaching-bot/
 ├── README.md
-├── LICENSE                          # public repo — permissive (MIT / Apache-2.0)
+├── CLAUDE.md                        # working context for Claude in this repo
+├── LICENSE                          # MIT
 ├── pyproject.toml                   # deps + tooling (ruff, pytest)
-├── Makefile                         # dev tasks: test · eval · lint · deploy
-├── .env.example                     # never commit real secrets
+├── Makefile                         # dev tasks: test · lint · fmt
+├── .env.example                     # local escape hatch; not the deployment mechanism
 ├── .gitignore
 │
-├── .github/workflows/
-│   └── ci.yml                       # JAM-287: pytest gate + eval run + secret scan
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml                   # lint + test + plan + apply + ingest
+│   │   └── destroy.yml              # teardown, prompted
+│   ├── CODEOWNERS
+│   ├── SECURITY.md
+│   └── pull_request_template.md
 │
-├── content/                         # ✅ BUILT — JAM-288 (synthetic corpus + test data)
-│   ├── schema.md                    #    pack contract + ingestion boundary rule
+├── content/                         # synthetic content pack (contract: schema.md)
+│   ├── schema.md                    # pack contract + ingestion boundary rule
 │   ├── kb/                          # ★ ONLY THIS PREFIX IS INGESTED INTO BEDROCK KB
-│   │   ├── 00-taxonomy.md
-│   │   ├── meddpicc/meddpicc-rubric.md
+│   │   ├── 00-taxonomy.md           # corpus map and fictional universe
 │   │   ├── vendor/
 │   │   │   ├── corvus-overview.md
 │   │   │   ├── corvus-deployment-models.md
@@ -25,62 +33,101 @@ se-coaching-bot/
 │   │   ├── objections/objection-handling.md
 │   │   ├── positioning/competitive-positioning.md
 │   │   └── demo/demo-planning.md
-│   ├── eval/                        #    NEVER ingested — eval ground truth
+│   ├── policy/                      # NEVER ingested — trusted engine policy
+│   │   └── meddpicc-rubric.md       # system-channel policy, not corpus
+│   ├── eval/                        # NEVER ingested — eval ground truth
 │   │   ├── README.md
-│   │   └── transcripts/
-│   │       ├── t01-meridian-clean.md
-│   │       ├── t02-ashworth-missing-eb.md
-│   │       ├── t03-thornbury-no-paper-process.md
-│   │       ├── t04-draycott-weak-champion.md
-│   │       ├── t05-thornbury-unknown-competition.md
-│   │       ├── t06-draycott-multi-gap.md
-│   │       └── (t07–t20 to come)
-│   └── fixtures/                    #    NEVER ingested — security test fixtures
+│   │   ├── transcripts/             # 20 qualification transcripts with MEDDPICC verdicts
+│   │   └── scenarios/               # 36 answer-quality scenarios (12 per retrieval skill)
+│   └── fixtures/                    # NEVER ingested — security test fixtures
 │       ├── pii-fixtures.yaml
 │       ├── injection-fixtures.yaml
 │       └── role-matrix.yaml
 │
 ├── src/
-│   └── se_coach/                    # application package — JAM-62 engine + JAM-289 gateway
-│       ├── __init__.py
-│       ├── app.py                   # Bolt entrypoint; command registration
-│       ├── config.py                # settings / env loading
-│       ├── slack/
-│       │   ├── verification.py      # request authenticity (signing secret) — front door
-│       │   └── handlers.py          # /qualify /objection /position /demo-plan
-│       ├── gateway/                 # ★ JAM-289 differentiator — all TDD
-│       │   ├── pipeline.py          # verify → redact → rbac → injection → dispatch → audit
-│       │   ├── redaction.py         #   ← content/fixtures/pii-fixtures.yaml
-│       │   ├── rbac.py              #   ← content/fixtures/role-matrix.yaml
-│       │   ├── injection.py         #   ← content/fixtures/injection-fixtures.yaml
-│       │   └── audit.py
-│       ├── providers/
-│       │   ├── base.py              # thin model seam
-│       │   └── bedrock.py           # Claude via Bedrock
-│       ├── retrieval/
-│       │   └── knowledge_base.py    # Bedrock KB retrieve (kb/ prefix only)
-│       ├── commands/                # domain logic per command
-│       │   ├── qualify.py           # MEDDPICC scoring orchestration
-│       │   ├── objection.py
-│       │   ├── position.py
-│       │   └── demo_plan.py
-│       ├── schemas/
-│       │   └── meddpicc.py          # output schema (pydantic) — contract-tested
-│       └── prompts/                 # prompt templates per command (*.md)
+│   ├── se_coach/                    # the library
+│   │   ├── __init__.py
+│   │   ├── engine.py                # prompt assembly, retrieval, generation
+│   │   ├── model.py                 # thin model seam (protocol + Bedrock client)
+│   │   ├── retrieval.py             # Bedrock KB retrieve; shared RETRIEVAL_K
+│   │   ├── qualify.py               # MEDDPICC qualification parsing and repair
+│   │   ├── meddpicc.py              # Pydantic schema for the qualification output
+│   │   └── gateway/                 # ★ the security gateway — the differentiator
+│   │       ├── __init__.py          # Cleared, Rejected, Command, Gateway
+│   │       ├── pipeline.py          # redact → screen → classify → RBAC
+│   │       ├── redact.py            # PII redaction (inbound and outbound)
+│   │       ├── injection.py         # pattern-based injection screening
+│   │       ├── intent.py            # structured intent classification
+│   │       ├── rbac.py              # role-based access control
+│   │       └── audit.py             # HMAC-chained audit trail
+│   ├── receiver/
+│   │   └── receiver.py              # public Lambda — verify, ack, react, invoke
+│   ├── worker/
+│   │   └── worker.py                # private Lambda — gateway, engine, resolve
+│   └── reaper/
+│       └── reaper.py                # DLQ consumer — Case 3 fallback
 │
-├── tests/                           # JAM-287/289 — TDD suite, written red-first with the code
-│   ├── unit/
-│   │   ├── gateway/                 # redaction · rbac · injection · audit
-│   │   └── commands/
-│   └── contract/                    # MEDDPICC schema-shape tests at the model seam
+├── tests/
+│   ├── conftest.py
+│   ├── fakes.py                     # test apparatus (FakeModelClient, FakeSlack)
+│   ├── test_smoke.py                # package import + fake protocol conformance
+│   ├── test_engine.py
+│   ├── test_qualify.py
+│   ├── test_meddpicc.py
+│   ├── test_contract.py             # MEDDPICC schema contract tests
+│   ├── test_gateway_pipeline.py
+│   ├── test_gateway_redaction.py
+│   ├── test_gateway_injection.py
+│   ├── test_gateway_intent.py
+│   ├── test_gateway_rbac.py
+│   ├── test_receiver.py
+│   ├── test_worker.py
+│   ├── test_reaper.py
+│   ├── test_content_invariants.py   # schema.md invariants over the corpus
+│   ├── test_boundary_core.py        # ingestion boundary logic
+│   ├── test_eval_checkpoint.py      # checkpoint, record, and judge cache tests
+│   ├── test_eval_grading.py         # deterministic qualification grading
+│   ├── test_eval_run.py             # harness entry-point wiring
+│   ├── test_answer_grading.py       # answer-quality scoring arithmetic
+│   └── test_answer_quality.py       # answer-quality harness, offline half
 │
-├── evals/                           # JAM-290 — harness (consumes content/eval + content/kb)
-│   ├── run.py                       # score /qualify vs ground truth; retrieval precision
-│   └── validators.py                # enforces schema.md invariants (CI pre-flight)
+├── evals/                           # eval harness; run.py is the entry point
+│   ├── __init__.py
+│   ├── run.py                       # CLI: pre-flight + graded layers
+│   ├── validators.py                # content-invariant pre-flight (CI gate)
+│   ├── dataset.py                   # transcript loading and parsing
+│   ├── scenarios.py                 # scenario loading and parsing
+│   ├── grading.py                   # deterministic qualification grading
+│   ├── qualification.py             # LLM-as-judge qualification layer
+│   ├── answer_grading.py            # answer-quality scoring arithmetic
+│   ├── answer_quality.py            # answer-quality harness (engine + judges)
+│   ├── classification.py            # intent classification accuracy
+│   ├── retrieval_precision.py       # retrieval precision at k
+│   ├── boundary.py                  # ingestion boundary eval (live KB)
+│   └── checkpoint.py                # JSONL checkpoint for long runs
 │
-├── infra/terraform/                 # JAM-287 — S3 · Bedrock KB · IAM · compute
-│   └── *.tf                         # ★ KB data source scoped to content/kb/ prefix
+├── infra/                           # Terraform; S3 backend, CI-owned delivery
+│   ├── backend.tf
+│   ├── variables.tf / versions.tf / data.tf / outputs.tf
+│   ├── s3.tf                        # corpus bucket
+│   ├── vectors.tf                   # S3 Vectors store
+│   ├── knowledge_base.tf            # Bedrock Knowledge Base
+│   ├── iam.tf                       # least-privilege roles
+│   ├── lambda.tf                    # receiver + worker + reaper
+│   ├── apigateway.tf                # public endpoint
+│   ├── reaper.tf                    # DLQ + reaper Lambda
+│   ├── ssm.tf / secrets.tf / rbac.tf
+│   ├── bootstrap/                   # state-bucket bootstrap (local apply, once)
+│   └── README.md
 │
-└── docs/
-    ├── threat-model.md              # JAM-278 seed (expanded in Phase 3 off the running system)
-    └── adr/                         # architecture decision records
+├── scripts/
+│   └── build_lambda.sh              # zip-plus-layer packaging
+│
+├── docs/
+│   ├── process.md                   # development process and conventions
+│   └── evals/                       # published scorecards + write-up
+│       ├── evals-README.md
+│       └── *.json                   # scorecard files
+│
+└── repo_layout.md                   # this file
+```
