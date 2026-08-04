@@ -62,6 +62,32 @@ reaction, and invokes the worker asynchronously. The worker walks the security
 gateway and, only if the request clears, runs the engine. Every outcome resolves
 the eyes to a terminal reaction with a reply in-thread.
 
+```mermaid
+graph TD
+    Slack["Slack"]
+    APIGW["API Gateway"]
+    Receiver["Receiver — verify, ack, react"]
+    Worker["Worker — gateway, engine"]
+    Gateway["Security gateway — redact, screen, classify, RBAC, outbound redact"]
+    Bedrock["Bedrock — Claude and Knowledge Base"]
+    Reaper["SQS and Reaper — Case 3 fallback"]
+
+    Slack --> APIGW
+    APIGW --> Receiver
+    Receiver -->|async| Worker
+    Worker --> Gateway
+    Worker --> Bedrock
+    Worker -.->|on-failure| Reaper
+
+    style Slack fill:#ecedef,stroke:#c0c2c6,color:#3d3d3a
+    style APIGW fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+    style Receiver fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    style Worker fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    style Gateway fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    style Bedrock fill:#E6F1FB,stroke:#185FA5,color:#0C447C
+    style Reaper fill:#ecedef,stroke:#c0c2c6,color:#3d3d3a
+```
+
 The receiver's IAM role can invoke the worker but cannot touch Bedrock, S3, or
 Secrets Manager. The public-facing function has the smallest possible blast
 radius.
