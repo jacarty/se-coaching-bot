@@ -10,12 +10,12 @@ and the SSM/Secrets Manager parameters the engine reads at startup. Region
 | Root | State | Applied by | Why |
 |------|-------|-----------|-----|
 | `bootstrap/` | local | a workstation, once | Creates the state bucket; cannot store state in a bucket that does not exist |
-| `.` (this root) | S3, native lock | GitHub Actions on merge to `main` | Merge is the approval |
+| `.` (this root) | S3, native lock | GitHub Actions on merge to `main`; see the runbook for changes applied by hand | Merge is the approval |
 
 `terraform plan` runs locally against SSO for iteration. `terraform apply`
-against this root is CI's job. The split exists so that what is deployed is
-always what is on `main`, and never what happened to be in someone's working
-directory.
+for routine changes to this root is CI's job, on `main`. The split exists so that
+what is deployed is what is on `main`, and not what happened to be in someone's
+working directory. The few changes applied by hand are listed in the runbook.
 
 ## The ingestion boundary (the security control)
 
@@ -99,21 +99,45 @@ cd infra/bootstrap && terraform init && terraform apply
 # creates s3://se-coach-tfstate, already named in ../backend.tf
 ```
 
-Thereafter, everything is a pull request. Open one; the plan appears as a
-comment. Merge it; CI applies, then syncs the corpus and runs an ingestion job
-to completion. `workflow_dispatch` on `CI` re-runs the whole chain, gate first.
+Thereafter, everything is a pull request. Open one; CI checks format, validity
+and lint, and builds the Lambda artefacts. Merge it; CI plans and applies, then
+syncs the corpus and runs an ingestion job to completion. `workflow_dispatch` on
+`CI` from `main` re-runs every job, evals included, but does not apply.
 
 To iterate locally without applying:
 
 ```bash
+./scripts/build_lambda.sh
 cd infra
 terraform init && terraform plan
 ```
 
-To tear everything down: run the `Destroy` workflow and type `se-coaching-bot`
-when it asks. It removes this root, not `bootstrap/`. Deleting the state bucket
-while these resources exist orphans them, so the state bucket goes last, by
-hand, and only when the project is finished.
+CI deploys code, layer, published parameters and corpus. Apply changes to IAM
+roles, the API, the knowledge base, secrets or the queue from a workstation,
+before merging them. Changing `inference_model_id` counts as an IAM change,
+because the worker's policy names the model.
+
+To tear everything down, either run it from a workstation:
+
+```bash
+./scripts/build_lambda.sh
+cd infra
+terraform init && terraform destroy
+```
+
+or use the `Destroy` workflow, which is kept disabled:
+
+1. Create a temporary IAM role with the same trust policy as the CI role.
+   Attach `AdministratorAccess` for the run: a teardown reads and writes the
+   state bucket, refreshes every resource and then deletes it.
+2. Save its ARN as the repository secret `AWS_DESTROY_ROLE_ARN`.
+3. Enable the workflow, run it from `main` and type `se-coaching-bot` when it
+   asks.
+4. Disable the workflow, then delete the secret and the role.
+
+Either way removes this root, not `bootstrap/`. Deleting the state bucket while
+these resources exist orphans them, so the state bucket goes last, by hand, and
+only when the project is finished.
 
 ## Operational notes
 
@@ -132,8 +156,9 @@ hand, and only when the project is finished.
   `prevent_destroy` and versioning, because it is the one artefact that cannot
   be rebuilt from code. These are opposite settings for opposite reasons, and in
   production the first two would be wrong.
-- **Provider version.** Pinned `~> 6.27`; the KB `S3_VECTORS` storage block is
-  newer than the rest of the provider.
+- **Provider version.** Constrained to `~> 6.27` and locked in
+  `.terraform.lock.hcl`; run `terraform init -upgrade` to move it. The KB
+  `S3_VECTORS` storage block is newer than the rest of the provider.
 - **Terraform version.** Floor of 1.11, where S3-native state locking
   (`use_lockfile`) is GA. `dynamodb_table` is deprecated and is not used.
 - **IAM propagation.** `time_sleep.wait_for_iam` holds 20s between the inline
@@ -169,8 +194,7 @@ as a pure-Allow policy it adds a grant rather than a restriction, and a
 Deny-based version risks locking the account out of its own store. Least
 privilege sits on the identity side, where the acceptance criterion puts it.
 
-The CI role is broadly trusted and broadly permissioned; it predates this
-project and is shared across repositories. That is a real weakness and it is
-recorded as one. Scoping it to `repo:jacarty/se-coaching-bot:*` with a
-permissions boundary on the IAM actions is the correct fix, and is deferred
-rather than forgotten.
+The CI role belongs to this repository alone, accepts sign-in from `main` only,
+and covers routine deploys, ingestion and evals. It has no IAM write actions, so
+it needs no permissions boundary; the cost is that IAM changes are applied by
+hand.

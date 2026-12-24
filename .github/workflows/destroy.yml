@@ -12,6 +12,10 @@ name: Destroy
 #                     own knowledge of what it destroyed. Removing it stays a
 #                     deliberate, manual act.
 #
+# Kept disabled. It signs in with a teardown role of its own, which exists only
+# for the run: see the runbook in infra/README.md. Without that role the job
+# stops before it touches anything.
+#
 # There is no dependency on the test gate. Whether the test suite passes has no
 # bearing on whether infrastructure should be torn down, and coupling them would
 # mean a broken suite traps you with running resources.
@@ -50,20 +54,44 @@ jobs:
 
     steps:
       - name: Verify confirmation
+        working-directory: .
         if: inputs.confirm != 'se-coaching-bot'
         run: |
           echo "Confirmation did not match 'se-coaching-bot'. Nothing was destroyed."
           exit 1
 
-      - uses: actions/checkout@v4
+      - name: Verify branch
+        working-directory: .
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "Run this workflow from main. Nothing was destroyed."
+          exit 1
+
+      - name: Check a teardown role is set
+        working-directory: .
+        env:
+          ROLE_ARN: ${{ secrets.AWS_DESTROY_ROLE_ARN }}
+        run: |
+          if [ -z "${ROLE_ARN}" ]; then
+            echo "AWS_DESTROY_ROLE_ARN is not set. Nothing was destroyed."
+            echo "See the runbook in infra/README.md."
+            exit 1
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DESTROY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      # archive_file reads infra/build/ even when the plan is a destroy.
+      - name: Build Lambda artefacts
+        run: ./scripts/build_lambda.sh
+        working-directory: ${{ github.workspace }}
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
