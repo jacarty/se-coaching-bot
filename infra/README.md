@@ -102,8 +102,7 @@ cd infra/bootstrap && terraform init && terraform apply
 Thereafter, everything is a pull request. Open one; CI checks format, validity
 and lint, and builds the Lambda artefacts. Merge it; CI plans and applies, then
 syncs the corpus and runs an ingestion job to completion. `workflow_dispatch` on
-`CI` from `main` re-runs the gate, plan, ingest and boundary check; it does not
-apply.
+`CI` from `main` re-runs every job, evals included, but does not apply.
 
 To iterate locally without applying:
 
@@ -115,12 +114,30 @@ terraform init && terraform plan
 
 CI deploys code, layer, published parameters and corpus. Apply changes to IAM
 roles, the API, the knowledge base, secrets or the queue from a workstation,
-before merging them.
+before merging them. Changing `inference_model_id` counts as an IAM change,
+because the worker's policy names the model.
 
-To tear everything down: run `terraform destroy` in `infra/` from a workstation.
-It removes this root, not `bootstrap/`. Deleting the state bucket while these
-resources exist orphans them, so the state bucket goes last, by hand, and only
-when the project is finished.
+To tear everything down, either run it from a workstation:
+
+```bash
+./scripts/build_lambda.sh
+cd infra
+terraform init && terraform destroy
+```
+
+or use the `Destroy` workflow, which is kept disabled:
+
+1. Create a temporary IAM role with the same trust policy as the CI role.
+   Attach `AdministratorAccess` for the run: a teardown reads and writes the
+   state bucket, refreshes every resource and then deletes it.
+2. Save its ARN as the repository secret `AWS_DESTROY_ROLE_ARN`.
+3. Enable the workflow, run it from `main` and type `se-coaching-bot` when it
+   asks.
+4. Disable the workflow, then delete the secret and the role.
+
+Either way removes this root, not `bootstrap/`. Deleting the state bucket while
+these resources exist orphans them, so the state bucket goes last, by hand, and
+only when the project is finished.
 
 ## Operational notes
 
@@ -139,8 +156,9 @@ when the project is finished.
   `prevent_destroy` and versioning, because it is the one artefact that cannot
   be rebuilt from code. These are opposite settings for opposite reasons, and in
   production the first two would be wrong.
-- **Provider version.** Pinned `~> 6.27`; the KB `S3_VECTORS` storage block is
-  newer than the rest of the provider.
+- **Provider version.** Constrained to `~> 6.27` and locked in
+  `.terraform.lock.hcl`; run `terraform init -upgrade` to move it. The KB
+  `S3_VECTORS` storage block is newer than the rest of the provider.
 - **Terraform version.** Floor of 1.11, where S3-native state locking
   (`use_lockfile`) is GA. `dynamodb_table` is deprecated and is not used.
 - **IAM propagation.** `time_sleep.wait_for_iam` holds 20s between the inline

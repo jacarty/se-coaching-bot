@@ -170,3 +170,6 @@ logs/
 # Temporary / working files
 tmp/
 temp/
+
+# Terraform working directory (the lock file is committed)
+.terraform/

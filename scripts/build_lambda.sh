@@ -10,7 +10,8 @@
 #                             code because it is trusted engine policy, not
 #                             retrievable corpus (content/schema.md section 5).
 #
-#   infra/build/layer/python/ the deps layer: pydantic only. Built with
+#   infra/build/layer/python/ the deps layer: pydantic and its dependencies,
+#                             pinned in infra/layer-requirements.txt. Built with
 #                             explicit manylinux/cp313 targeting so the same
 #                             command produces Lambda-compatible wheels from
 #                             macOS and from CI. pyyaml is NOT here: the RBAC
@@ -42,11 +43,13 @@ LAYER="${BUILD}/layer/python"
 rm -rf "${BUILD}/layer"
 mkdir -p "${LAYER}"
 
-python3 -m pip install pydantic \
+python3 -m pip install --requirement "${ROOT}/infra/layer-requirements.txt" \
+  --require-hashes \
   --platform manylinux2014_x86_64 \
   --implementation cp \
   --python-version 3.13 \
   --only-binary=:all: \
+  --no-compile \
   --target "${LAYER}" \
   --quiet
 
