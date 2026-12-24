@@ -111,9 +111,11 @@ data "aws_iam_policy_document" "receiver" {
   }
 
   statement {
-    sid       = "InvokeWorkerOnly"
-    actions   = ["lambda:InvokeFunction"]
-    resources = [aws_lambda_function.worker.arn]
+    sid     = "InvokeWorkerOnly"
+    actions = ["lambda:InvokeFunction"]
+    # Built from the name rather than read from the resource, so a new worker
+    # build does not also mark this policy as changed.
+    resources = ["arn:aws:lambda:${var.region}:${data.aws_caller_identity.current.account_id}:function:${local.worker_name}"]
   }
 }
 

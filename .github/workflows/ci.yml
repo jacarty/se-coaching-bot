@@ -14,9 +14,12 @@ name: CI
 # retrievable, which presupposes something was embedded.
 #
 # No path filters. A skipped job skips its dependents, so filtering `gate` would
-# silently un-gate Terraform; and planning on every pull request turns each one
-# into a drift check. A plan with no changes is cheap, an apply with no changes
-# cheaper, and an ingestion of an unchanged corpus re-embeds nothing.
+# silently un-gate Terraform. A plan with no changes is cheap, an apply with no
+# changes cheaper, and an ingestion of an unchanged corpus re-embeds nothing.
+#
+# AWS sign-in works from main only. Every other ref gets the checks that need no
+# account: format, validate, lint and the Lambda build. The plan is made, logged
+# and applied after the merge.
 
 on:
   push:
@@ -27,10 +30,10 @@ on:
   schedule:
     - cron: "0 6 * * 1"   # weekly graded run; also a free weekly drift-check plan
 
+# Default for every job. Jobs that sign in to AWS add `id-token: write`, and the
+# secret scan adds `pull-requests: write`.
 permissions:
   contents: read
-  id-token: write # OIDC: mint the token used to assume the AWS role
-  pull-requests: write # post the Terraform plan as a PR comment
 
 env:
   TF_VERSION: "1.11.4"
@@ -49,9 +52,9 @@ jobs:
     name: Lint + tests (pytest gate)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           python-version: "3.13"
           enable-cache: true
@@ -71,12 +74,15 @@ jobs:
   secret-scan:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # gitleaks comments on the PR when it finds something
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -90,9 +96,9 @@ jobs:
     # not show amber and merge.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           python-version: "3.13"
           enable-cache: true
@@ -104,17 +110,22 @@ jobs:
   eval-graded:
     name: Graded evals (cadenced, non-blocking)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC: sign in to AWS
     continue-on-error: true
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           python-version: "3.13"
           enable-cache: true
@@ -124,8 +135,11 @@ jobs:
         run: uv run python -m evals.run --graded --upload
 
   terraform:
-    name: Terraform plan (PR) / apply (main)
+    name: Terraform validate (PR) / apply (main)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC: sign in to AWS
 
     # The gate, gating. `eval` is absent deliberately: it is
     # `continue-on-error`, so it cannot fail, so it cannot gate. Listing it
@@ -137,15 +151,16 @@ jobs:
         working-directory: infra
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        if: github.ref == 'refs/heads/main'
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: ${{ env.TF_VERSION }}
 
@@ -153,7 +168,13 @@ jobs:
         run: terraform fmt -check -recursive
 
       - name: Init
+        if: github.ref == 'refs/heads/main'
         run: terraform init -input=false
+
+      # Providers only: enough to validate, with no state and no account.
+      - name: Init (no backend)
+        if: github.ref != 'refs/heads/main'
+        run: terraform init -input=false -backend=false
 
       - name: Validate
         run: terraform validate
@@ -161,7 +182,7 @@ jobs:
       # Correctness and idiom only. Security posture of the IaC and of what it
       # deploys is assessed outside this workflow; see infra/README.md.
       - name: tflint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4.1.1
       - run: tflint --init && tflint --recursive
         working-directory: infra
 
@@ -171,42 +192,11 @@ jobs:
         run: ./scripts/build_lambda.sh
         working-directory: ${{ github.workspace }}
 
-      # Plan is written to a file so that apply consumes the plan that was
-      # reviewed, rather than re-planning against whatever the account looks
-      # like by the time it runs.
+      # Plan is written to a file so that apply consumes the plan shown in this
+      # log, rather than re-planning.
       - name: Plan
-        run: |
-          terraform plan -input=false -no-color -out=tfplan
-          terraform show -no-color tfplan > plan.txt
-
-      - name: Comment plan on PR
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            let plan = fs.readFileSync('infra/plan.txt', 'utf8');
-            const LIMIT = 60000; // GitHub comment ceiling is 65536
-            if (plan.length > LIMIT) {
-              plan = plan.slice(0, LIMIT) + '\n\n... plan truncated; see the job log.';
-            }
-            const body = [
-              '#### Terraform plan',
-              '',
-              '<details><summary>Show plan</summary>',
-              '',
-              '```terraform',
-              plan,
-              '```',
-              '',
-              '</details>',
-            ].join('\n');
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body,
-            });
+        if: github.ref == 'refs/heads/main'
+        run: terraform plan -input=false -no-color -out=tfplan
 
       # Merge to main is the approval. A second manual gate would be ceremony:
       # the pull request has already been reviewed and merged.
@@ -217,6 +207,9 @@ jobs:
   ingest:
     name: Sync corpus and start ingestion
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC: sign in to AWS
 
     # Terraform first: the KB id, data source id, and corpus bucket are read
     # from SSM parameters that the apply writes. On first deploy they do not
@@ -226,14 +219,14 @@ jobs:
     # Never on a pull request. A branch's corpus must not reach the live bucket
     # before it is merged.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -315,6 +308,9 @@ jobs:
   boundary:
     name: Ingestion-boundary check (gate)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC: sign in to AWS
 
     # After ingestion, not just after terraform. The check's positive control
     # asserts that expected kb/ content IS retrievable, which is only true once
@@ -328,20 +324,20 @@ jobs:
     # workflow_dispatch), not a pre-merge one. Deliberate: the KB is a deployed
     # singleton with no per-PR environment to check against.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4.3.1
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
         with:
           python-version: "3.13"
           enable-cache: true
